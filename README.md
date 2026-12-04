@@ -5,3 +5,11 @@ An interactive score for exploring prime numbers, their gaps, and how smaller pr
 [Play Buck’s Horn](https://the-boggler.github.io/bucks-horn/)
 
 This is a static site. Open `index.html` to try it locally.
+
+## Drop the Needle
+
+[Play the certified 100-digit passage](https://the-boggler.github.io/bucks-horn/needle.html?start=10%5E99&width=2048). The four chimes sit at offsets 289, 303, 711, and 1287 from 10^99, so the verified gaps are 14, 408, and 576. The browser rules out every nonprime in this passage; the [PARI/GP ECPP certificates](needle-certificates.txt) prove that the remaining four are prime.
+
+Ordinary passages below 2^64 are tested with the [seven deterministic Miller–Rabin bases](https://ceur-ws.org/Vol-1326/020-Forisek.pdf). Outside the certified window above that bound, unproved candidates are labeled and not played. Composite chords use known prime factors up to 97, beginning at each prime's square, just as in the original flute. Higher voices are not implied absent.
+
+Run the arithmetic regression checks with node test/needle.test.cjs. For local playback, serve this folder with any static HTTP server.

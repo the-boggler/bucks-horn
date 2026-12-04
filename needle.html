@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101622"><meta name="description" content="Drop the needle far up the number line and listen to a short prime passage."><title>Drop the Needle · Buck’s Horn</title><link rel="stylesheet" href="song.css"><link rel="stylesheet" href="needle.css"><script defer src="needle-math.js"></script><script defer src="needle-data.js"></script><script defer src="needle.js"></script></head>
+<body><div class="site-shell">
+<header class="site-header"><div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div><strong>Buck’s Horn</strong><small>By William Reed Buckley Mower</small></div><a class="needle-back" href="./">Original flute</a></header>
+<main class="needle-page">
+<section class="needle-intro"><p class="eyebrow">A SHORT PASSAGE, FAR FROM HOME</p><h1>Drop the Needle</h1><p>Start anywhere on the number line. Hear proven primes as chimes and inspect the small prime voices that strike the numbers between them. You don’t have to play everything in between to get here.</p></section>
+<section class="horn-panel" aria-labelledby="needle-position"><h2 id="needle-position">Choose a passage</h2>
+<div class="needle-presets" aria-label="Presets"><button type="button" data-preset="110,64">113–127 gap</button><button type="button" data-preset="1000000000000000000,1024">Near 10¹⁸</button><button type="button" data-preset="10^99,2048">100-digit passage</button></div>
+<form id="needle-form"><label for="needle-start">Start at</label><input id="needle-start" type="text" maxlength="150" inputmode="text" spellcheck="false" autocomplete="off" value="110" aria-describedby="needle-help"><label for="needle-width">Passage length</label><select id="needle-width"><option value="64">64 positions</option><option value="256">256 positions</option><option value="1024">1,024 positions</option><option value="2048">2,048 positions</option></select><button type="submit" class="needle-primary">Drop needle</button></form>
+<p id="needle-help">Enter a whole number or use a power of ten, such as <code>10^99</code>. Runs in your browser, without sending your number anywhere.</p>
+<p id="needle-error" role="alert"></p>
+</section>
+<section class="score-panel needle-score" aria-labelledby="needle-score-heading">
+<div class="needle-score-top"><div><p class="eyebrow">THE PASSAGE</p><h2 id="needle-score-heading">Prime chimes</h2></div><div class="needle-presets"><button id="needle-play" class="needle-primary" type="button">Play prime chimes</button><button id="needle-stop" type="button" disabled>Stop</button></div></div>
+<p id="needle-summary" role="status"></p><p id="needle-audio-status" aria-live="polite"></p>
+<div id="needle-notes" aria-label="Proven primes and gaps"></div>
+<details id="needle-candidates" hidden><summary id="needle-candidate-heading">Unproved candidates</summary><ol id="needle-candidate-list"></ol></details>
+</section>
+<section class="horn-panel needle-inspector" aria-labelledby="needle-chord-heading"><p class="eyebrow">THE VOICES BETWEEN THE CHIMES</p><h2 id="needle-chord-heading">Inspect a position</h2>
+<p>Move by exact offsets from the start. Chords use only prime factors up to 97. Each voice starts at its square, as in the flute. Missing voices do not prove primality.</p>
+<label for="needle-offset">Offset from the start: <output id="needle-offset-value" for="needle-offset">0</output></label><input id="needle-offset" type="range" min="0" max="63" value="0">
+<p id="needle-inspect-number"></p><p id="needle-inspect-status"></p><button id="needle-chord" type="button" disabled>Play known voices</button></section>
+<details class="explanation"><summary>What counts as proven?</summary><p>Below 2⁶⁴, the sieve and a deterministic seven-base Miller–Rabin check give exact results. The 100-digit preset uses <a class="needle-back" href="needle-certificates.txt">PARI/GP primality certificates</a> for its primes. Browser checks rule out the other positions in that passage. Elsewhere above 2⁶⁴, numbers that pass the browser’s checks are only candidates and are not sounded as primes. A gap is shown only if every intervening position is known composite.</p><p>The chimes are evenly timed per unit step within each playback, so the gaps preserve their proportions. Numeric position is unbounded in principle, but this browser tool deliberately limits each passage and input length.</p></details>
+</main><footer>Buck’s Horn · Song of Primes · William Reed Buckley Mower</footer></div></body></html>

@@ -37,6 +37,11 @@
 .needle-walk-score p{color:var(--muted);line-height:1.5;margin:.45rem 0}
 #needle-walk-count{color:var(--text);font-weight:700}
 .needle-pulse-scroll{padding:6px;scroll-padding-inline-start:88px}
+/* Let voices enter and leave without shifting the prime cards below. */
+.needle-live-flute{box-sizing:border-box;block-size:14.5rem;overflow:auto;scrollbar-gutter:stable;overflow-anchor:none}
+.needle-live-flute thead{position:sticky;inset-block-start:0;z-index:4;background:#131d2b}
+.needle-live-flute tbody tr:last-child{position:sticky;inset-block-end:0;z-index:3;background:#131d2b}
+
 .needle-pulse-table{border-spacing:3px;table-layout:fixed;width:100%;min-width:320px}
 .needle-pulse-table th:first-child{width:84px;position:sticky;left:0;z-index:2;background:#131d2b}
 .needle-pulse-table th,.needle-pulse-table td{padding:0;text-align:center}

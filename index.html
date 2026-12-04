@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101622">
+  <meta name="description" content="An interactive score of prime source pulses and the gaps they leave. By William Reed Buckley Mower.">
+  <title>Buck’s Horn — Song of Primes</title>
+  <link rel="stylesheet" href="song.css">
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header">
+      <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div><strong>Buck’s Horn</strong><small>By William Reed Buckley Mower</small></div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">AN INTERACTIVE PULSE SCORE</p>
+          <h1>The song of primes.</h1>
+          <p>Each prime source rings from its square onward. Sound the sources together: their strikes cover composites, their collisions make chords, and the silent openings are primes. The distances between openings are the prime gaps.</p>
+        </div>
+        <div class="hero-formula"><span>READ THE SCORE</span><strong>gap = next − prime</strong><small>One plus the number of covered positions between two openings.</small></div>
+      </section>
+
+      <section class="horn-panel" aria-labelledby="hornHeading">
+        <div class="horn-top">
+          <div><p class="eyebrow">PICK A SPOT AND BLOW</p><h2 id="hornHeading">Buck’s Horn</h2><p>Choose a starting position. Source notes mark covered numbers; every open prime rings a chime. The time between chimes is the prime gap. Sources begin with 2, 3, 5, and 7; 11 joins at 121 and 13 at 169.</p></div>
+          <div class="performance-controls"><button type="button" id="blowButton" class="blow-button" aria-pressed="false">Enable sound</button><button type="button" id="pauseButton" class="pause-button">Pause motion</button></div>
+        </div>
+        <div id="hornNotes" class="horn-notes" aria-label="Active source notes"></div>
+        <div id="holeWord" class="hole-word"></div>
+        <p id="hornStatus" class="horn-status" role="status" aria-live="polite"></p>
+        <div id="hornMultiples" class="horn-multiples" aria-live="polite"></div>
+      </section>
+
+      <section class="score-panel" aria-labelledby="scoreHeading">
+        <div class="panel-heading">
+          <div><p class="eyebrow">THE COMBINED PATTERN</p><h2 id="scoreHeading">The moving prime flute</h2></div>
+          <form id="windowForm" class="window-controls"><label>Start at <input id="windowStart" type="number" min="2" max="1000000000" value="2" inputmode="numeric"></label><label>View span <select id="windowSize"><option value="auto" selected>Auto · 8 nearby primes</option><option value="49">1× · 49</option><option value="99">2× · 99</option><option value="199">4× · 199</option></select></label><button type="submit">Move flute</button></form>
+        </div>
+        <p class="panel-description">The streams are fixed to the original zero-based number line: each colored hole begins at q², then ticks every q positions. Moving the flute changes where listening begins. Filled numbers are new closures; outlined numbers are collision echoes. The silent openings below are primes.</p>
+        <div class="legend" aria-label="Pulse score legend"><span><i class="new-swatch"></i>New closure</span><span><i class="collision-swatch"></i>Collision</span><span><i class="prime-swatch"></i>Prime opening</span><span><i class="selected-swatch"></i>Selected</span></div>
+        <div class="overview" aria-label="Overview of the full number line"><div class="overview-heading"><strong>Whole passage</strong><span id="overviewRange"></span></div><div id="numberOverview" class="number-overview"></div><div class="overview-controls"><label for="overviewScrubber">Choose a position: <output id="overviewSelected">5</output></label><input id="overviewScrubber" type="range" min="2" max="200" value="5"><span id="overviewSquares"></span></div></div>
+        <div class="score-instructions"><span>Auto span begins near 8 × log(start), then grows until it contains eight prime openings. The score advances automatically through 1,000,000,000.</span><button type="button" id="toggleHolesButton" hidden>Show all holes</button></div>
+        <div class="score-scroll" id="scoreScroll"><div id="pulseGrid" class="pulse-grid" role="group" aria-label="Source pulses and prime openings"></div></div>
+        <div class="score-stats" id="scoreStats"></div>
+        <div class="flute-movement"><div id="movementDetail"></div><div class="movement-buttons"><button type="button" id="advanceButton">Advance by next prime gap</button><button type="button" id="nextSquareButton">Jump to next source square</button></div></div>
+        <div class="stream-list"><h3>Fresh closures from each hole</h3><div id="sourceStreams"></div></div>
+      </section>
+
+      <section class="inspector" aria-label="Selected number and source details">
+        <article class="detail-card" id="numberDetail"></article>
+        <article class="detail-card" id="axisDetail"></article>
+      </section>
+
+      <section class="gaps-panel" aria-labelledby="gapsHeading">
+        <div class="panel-heading"><div><p class="eyebrow">THE DISTANCES LEFT OPEN</p><h2 id="gapsHeading">Prime gap word</h2></div><button type="button" id="nextPrimeButton" class="next-button">Select next prime</button></div>
+        <p class="panel-description">Each bar is the distance between consecutive green openings. Select a bar to inspect that interval on the score.</p>
+        <div class="gaps-scroll" id="gapsScroll"><div id="gapNotes" class="gap-notes"></div></div>
+      </section>
+
+      <details class="explanation">
+        <summary>Proof: why the silent openings are primes</summary>
+        <p><strong>Claim.</strong> Through any bound N ≥ 2, use every prime note q with q² ≤ N. Let C be the union of its strikes q², q² + q, q² + 2q, … through N. Then the numbers in {2, …, N} outside C are exactly the primes.</p>
+        <div class="proof-equation">C<sub>N</sub> = ⋃<sub>q prime, q² ≤ N</sub> {q² + kq : k ≥ 0, q² + kq ≤ N}<br>P<sub>N</sub> = {2, …, N} ∖ C<sub>N</sub></div>
+        <p><strong>Composite direction.</strong> If n ≤ N is composite, it has a prime divisor q ≤ √n ≤ √N. Thus n = q·m with m ≥ q, so n = q² + kq for some integer k ≥ 0. The q note strikes n.</p>
+        <p><strong>Prime direction.</strong> A strike q² + kq = q(q + k) has two integer factors greater than 1, so it cannot be prime. Therefore every unstruck number is prime.</p>
+        <p><strong>Gap consequence.</strong> If p and r are consecutive unstruck numbers, every integer strictly between them is struck. Their prime gap is r − p = 1 + the number of struck positions between them. Collisions sound as chords but cover a position only once.</p>
+        <p>This proves the sieve identity. The horn displays the resulting gap word; finding an unknown next gap still requires following the pulses until the next opening.</p>
+        <p>The browser score stops at 1,000,000,000. Far beyond this range, generating every source through √N is impractical. A small-hole filter can still discard many candidates, but a separate primality test and proof would be needed to identify the exact neighboring primes.</p>
+      </details>
+    </main>
+
+    <footer>Buck’s Horn · Song of Primes · William Reed Buckley Mower</footer>
+  </div>
+  <script src="song.js" defer></script>
+</body>
+</html>

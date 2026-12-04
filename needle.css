@@ -35,7 +35,7 @@
 .needle-walk-score{margin:1rem 0 1.35rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:#142034;}
 .needle-walk-score h3{margin:0 0 .4rem}
 .needle-walk-score p{color:var(--muted);line-height:1.5;margin:.45rem 0}
-#needle-walk-count{color:var(--text);font-weight:700}
+#needle-walk-count{color:var(--text);font-weight:700;white-space:normal;overflow-wrap:anywhere}
 .needle-pulse-scroll{padding:6px;scroll-padding-inline-start:88px}
 /* Let voices enter and leave without shifting the prime cards below. */
 .needle-live-flute{box-sizing:border-box;block-size:14.5rem;overflow:auto;scrollbar-gutter:stable;overflow-anchor:none}

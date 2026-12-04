@@ -7,7 +7,7 @@ class Element{
   addEventListener(name,fn){this.events[name]=fn;}
   setAttribute(){} removeAttribute(){}
   append(...children){this.children.push(...children);}
-  replaceChildren(){this.children=[];}
+  replaceChildren(...children){this.children=children;}
   get firstElementChild(){return this.children[0];}
 }
 function launch(start,width,withAudio=true,omitCertified=[]){
@@ -91,6 +91,22 @@ function launch(start,width,withAudio=true,omitCertified=[]){
   const partialLabels=partial.el["needle-notes"].children.map(b=>b.children[1].textContent);
   assert.equal(partialLabels[0],"Offset +303 · First proven prime in this passage");
   assert.equal(partialLabels[1],"Offset +1,287 · Gap not verified: unproved beat between");
+  const diagram=launch("110",64);
+  const [headers,voiceRows]=diagram.el["needle-example-grid"].children;
+  assert.equal(headers.children[0].children[5].children[0].textContent,"12");
+  const voiceGrid=voiceRows.children;
+  assert.equal(voiceGrid.length,3);
+  assert.equal(voiceGrid[0].children[5].children[0].children[0].textContent,"2");
+  assert.equal(voiceGrid[1].children[5].children[0].children[0].textContent,"3");
+  assert.match(voiceGrid[1].children[5].children[0].className,/collision/);
+  assert.equal(voiceGrid[2].children[4].children[0].textContent,"♪");
+  assert.equal(voiceGrid[2].children[6].children[0].textContent,"♪");
+  await diagram.click("hear-example");
+  assert.equal(diagram.notes.length,2);
+  assert.equal(diagram.notes[0].at,diagram.notes[1].at);
+  assert.equal(diagram.notes[0].hz,196);
+  assert.ok(diagram.notes[1].hz>diagram.notes[0].hz);
+  assert.equal(diagram.position(),0);
   const buck=launch("110892423452345234",64);
   await buck.click("walk");buck.at(6400);
   assert.equal(buck.position(),39);assert.equal(buck.wave.length,0);

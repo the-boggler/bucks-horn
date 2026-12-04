@@ -54,27 +54,85 @@ function ocean(when){
   wave.onended=()=>{sources.delete(wave);wave.disconnect();filter.disconnect();gain.disconnect();};
   wave.start(when);
 }
+const axisColors=["#81d9f2","#bd9af2","#ffb078","#f58fab","#f3d77b","#8cdeb0"];
+const make=(tag,cls="",label)=>{
+  const node=document.createElement(tag);
+  node.className=cls;
+  if(label!==undefined)node.textContent=label;
+  return node;
+};
+function renderFlute(table,rows,choose){
+  const head=make("tr");
+  function rowLabel(tr,label,kind,factor){
+    const th=make("th");th.setAttribute("scope",kind==="flute-cap"?"col":"row");
+    const badge=make("span",factor?"axis-label flute-label":"grid-label "+kind);
+    if(factor){
+      badge.setAttribute("style","--axis-color:"+axisColor(factor));
+      badge.append(make("span","flute-hole",String(factor)),make("span","flute-name",label));
+    }else badge.textContent=label;
+    th.append(badge);tr.append(th);
+  }
+  function axisColor(p){return axisColors[VOICES.indexOf(p)%axisColors.length];}
+  function cell(tr,n,tag,cls,description,onClick){
+    const shell=make(tag);
+    if(tag==="th")shell.setAttribute("scope","col");
+    const chip=make(onClick?"button":"span","grid-cell "+cls,description?.text);
+    if(description?.label)chip.setAttribute("aria-label",description.label);
+    if(onClick){chip.type="button";chip.addEventListener("click",onClick);}
+    shell.append(chip);tr.append(shell);
+    tracks.get(n.i).push(chip);
+    return chip;
+  }
+  const tracks=new Map(rows.map(r=>[r.i,[]]));
+  rowLabel(head,"Beat →","flute-cap");
+  for(const row of rows){
+    const label=(choose?"+":"")+fmt(choose?row.i:row.n);
+    const chip=cell(head,row,"th","number-head "+(row.kind==="prime"?"is-prime":""),
+      {text:label,label:"Beat "+fmt(row.n)+", "+row.kind.replace("candidate","primality unproved")},
+      choose?()=>choose(row.i):undefined);
+    if(choose)chip.dataset.offset=row.i;
+  }
+  const body=make("tbody"),thead=make("thead");thead.append(head);
+  const factors=[...new Set(rows.flatMap(row=>row.factors))].sort((a,b)=>a<b?-1:a>b?1:0);
+  for(const p of factors){
+    const tr=make("tr"); rowLabel(tr,"Voice "+p,"",p);
+    for(const row of rows){
+      const hit=row.factors.includes(p);
+      const collision=hit && row.factors[0]!==p;
+      const before=row.n<p*p;
+      const chip=cell(tr,row,"td","axis-cell "+(hit?(collision?"collision":"fresh"):(before?"empty before-square":"empty stream-idle"))+(row.n===p*p?" square":""),
+        {label:"Voice "+p+(hit?(collision?" also strikes ":" strikes "):" does not strike ")+fmt(row.n)});
+      chip.setAttribute("style","--axis-color:"+axisColor(p));
+      if(hit)chip.append(make("span","mark",String(p)));
+    }
+    body.append(tr);
+  }
+  const opening=make("tr");rowLabel(opening,"Chime","open-label");
+  for(const row of rows){
+    const prime=row.kind==="prime",unknown=row.kind==="candidate";
+    cell(opening,row,"td","open-cell "+(prime?"is-prime":unknown?"unknown":"covered"),
+      {text:prime?"♪":unknown?"?":"·",label:prime?"Prime chime at "+fmt(row.n):unknown?"Unproved at "+fmt(row.n):"No prime chime at "+fmt(row.n)});
+  }
+  body.append(opening);table.replaceChildren(thead,body);
+  return index=>{
+    for(const [offset,cells] of tracks){
+      const active=offset===index;
+      for(const chip of cells)chip.classList.toggle("selected-column",active);
+      if(active)cells[0].setAttribute("aria-current","step");else cells[0].removeAttribute("aria-current");
+    }
+  };
+}
+let highlightFlute;
 function drawStrip(i) {
   const rows=result.rows, strip=el("walk-strip");
   const from=Math.max(0,Math.min(rows.length-7,i-3));
   if(from!==stripStart){
-    stripStart=from;strip.replaceChildren();
-    for(const row of rows.slice(from,from+7)){
-      const li=document.createElement("li"), button=document.createElement("button");
-      const tag=document.createElement("strong"), evidence=document.createElement("span");
-      li.className=row.kind;button.type="button";button.dataset.offset=row.i;
-      tag.textContent="+"+fmt(row.i);
-      evidence.textContent=row.kind==="prime"?"Prime chime":row.kind==="candidate"?"Unproved":row.factors.length?"Voices "+row.factors.join(" + "):row.kind==="composite"?"Composite witness":"Neither";
-      button.setAttribute("aria-label",fmt(row.n)+": "+evidence.textContent);
-      button.append(tag,evidence);button.addEventListener("click",()=>{stop();inspect(row.i);el("walk-strip").querySelector('[data-offset="'+row.i+'"]')?.focus();});
-      li.append(button);strip.append(li);
-    }
+    stripStart=from;
+    highlightFlute=renderFlute(strip,rows.slice(from,from+7),offset=>{
+      stop(true);inspect(offset);strip.querySelector('[data-offset="'+offset+'"]')?.focus();
+    });
   }
-  for(const li of strip.children){
-    const b=li.firstElementChild, current=Number(b.dataset.offset)===i;
-    li.classList.toggle("current",current);
-    if(current)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");
-  }
+  highlightFlute(i);
   el("prev-step").disabled=!i;el("next-step").disabled=i===rows.length-1;
   const row=rows[i];
   const evidence=row.kind==="prime"?"proven prime":row.kind==="candidate"?"unproved candidate":row.kind==="composite"?"composite":"neither prime nor composite";
@@ -200,17 +258,20 @@ async function playPassage(flute){
 el("walk").addEventListener("click",()=>playPassage(true));
 el("play").addEventListener("click",()=>playPassage(false));
 el("stop").addEventListener("click",()=>stop(true));
-el("chord").addEventListener("click",async()=>{
-  const factors=result.rows[selected].factors;
+async function playChord(factors,status,example=false){
   if(!factors.length)return;
-  stop(); const id=run;
-  try {
+  stop(el("walk").disabled); const id=run;
+  try{
     await ready();if(id!==run)return;
     const begin=audio.currentTime+.05;
     for(const p of factors)ring(196*2**(VOICES.indexOf(p)/12),begin,.18/Math.sqrt(factors.length),.5);
-    el("audio-status").textContent="Sounding the known small factors: "+factors.join(", ")+".";
-  }catch(e){if(id===run)el("audio-status").textContent=e.message;}
-});
+    status.textContent=example?"Beat 12: voices 2 and 3 together.":"Sounding the known small factors: "+factors.join(", ")+".";
+  }catch(e){if(id===run)status.textContent=e.message;}
+}
+el("chord").addEventListener("click",()=>playChord(result.rows[selected].factors,el("audio-status")));
+const example=scan(8n,8);
+renderFlute(el("example-grid"),example.rows)(4);
+el("hear-example").addEventListener("click",()=>playChord(example.rows[4].factors,el("example-status"),true));
 const url=new URL(window.location.href);
 const fromUrl=url.searchParams.get("start");
 if(fromUrl)el("start").value=fromUrl;

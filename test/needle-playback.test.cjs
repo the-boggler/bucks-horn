@@ -10,7 +10,7 @@ class Element{
   replaceChildren(){this.children=[];}
   get firstElementChild(){return this.children[0];}
 }
-function launch(start,width,withAudio=true){
+function launch(start,width,withAudio=true,omitCertified=[]){
   const el={}, events=[], notes=[], wave=[], canceled=[], nextFrame=new Map();
   let ticks=0, clock=0;
   const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}});
@@ -39,6 +39,7 @@ function launch(start,width,withAudio=true){
     cancelAnimationFrame(k){nextFrame.delete(k);}
   });
   for(const file of ["needle-math.js","needle-data.js","needle.js"]){
+    if(file==="needle.js")sandbox.needleCertifiedOffsets=sandbox.needleCertifiedOffsets.filter(x=>!omitCertified.includes(x));
     vm.runInContext(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),sandbox,{filename:file});
   }
   return {notes,wave,events,canceled,el,
@@ -76,6 +77,9 @@ function launch(start,width,withAudio=true){
   await visual.click("walk");visual.at(9000);
   assert.equal(visual.position(),50);assert.match(visual.status(),/paused/);assert.equal(visual.wave.length,0);
   const extended=launch("18446744073709551550",256);
+  const labels=extended.el["needle-notes"].children.map(b=>b.children[1].textContent);
+  assert.equal(labels[0],"Offset +7 · First prime in this passage");
+  assert.equal(labels[1],"Offset +79 · Gap 72 from previous prime");
   await extended.click("play");extended.at(10000);
   assert.equal(extended.position(),255);assert.equal(extended.wave.length,0);
   assert.equal(extended.notes.length,7);assert.equal(extended.status(),"Passage finished.");
@@ -83,6 +87,10 @@ function launch(start,width,withAudio=true){
   await certified.click("play");certified.at(10000);
   assert.equal(certified.position(),2047);assert.equal(certified.wave.length,0);
   assert.equal(certified.notes.length,4);assert.equal(certified.status(),"Passage finished.");
+  const partial=launch("10%5E99",2048,true,[289,711]);
+  const partialLabels=partial.el["needle-notes"].children.map(b=>b.children[1].textContent);
+  assert.equal(partialLabels[0],"Offset +303 · First proven prime in this passage");
+  assert.equal(partialLabels[1],"Offset +1,287 · Gap not verified: unproved beat between");
   const buck=launch("110892423452345234",64);
   await buck.click("walk");buck.at(6400);
   assert.equal(buck.position(),39);assert.equal(buck.wave.length,0);

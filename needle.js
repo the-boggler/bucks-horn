@@ -111,7 +111,14 @@ function finishRender(start,width){
     const b=document.createElement("button");b.type="button";b.dataset.offset=note.i;
     const name=document.createElement("strong");name.textContent=fmt(note.n);
     const info=document.createElement("span");
-    info.textContent="Offset +"+fmt(note.i)+(note.gap===null?" · no confirmed gap shown":" · gap "+fmt(note.gap));
+    let gapLabel;
+    if(note===notes[0]){
+      gapLabel=pending.length && pending[0].i<note.i
+        ?"First proven prime in this passage":"First prime in this passage";
+    }else{
+      gapLabel=note.gap===null?"Gap not verified: unproved beat between":"Gap "+fmt(note.gap)+" from previous prime";
+    }
+    info.textContent="Offset +"+fmt(note.i)+" · "+gapLabel;
     b.append(name,info);b.addEventListener("click",()=>{stop();inspect(note.i);});grid.append(b);
   }
   el("candidates").hidden=!pending.length;el("candidates").open=false;

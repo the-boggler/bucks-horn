@@ -4,11 +4,17 @@ const el = id => document.getElementById("needle-"+id);
 const widths = [64,256,1024,2048];
 const cert = new Set(globalThis.needleCertifiedOffsets.map(i=>(DEEP+BigInt(i)).toString()));
 const fmt = n => n.toLocaleString("en-US");
-let result, selected=0, audio, run=0, frame=0, timers=[], oscillators=[], stripStart=-1;
+let result, selected=0, audio, run=0, frame=0, sources=new Set(), stripStart=-1;
+function idle(){
+  el("play").disabled=!(result?.notes.length || result?.pending.length);
+  el("walk").disabled=!result;
+  el("stop").disabled=true;
+}
 function stop(show=false){
-  run++; cancelAnimationFrame(frame); timers.forEach(clearTimeout); timers=[];
-  oscillators.forEach(o=>{try{o.stop();}catch{}});oscillators=[];
-  el("play").disabled=!result?.notes.length; el("walk").disabled=!result; el("stop").disabled=true;
+  run++; cancelAnimationFrame(frame);
+  for(const source of sources){try{source.stop();}catch{}}
+  sources.clear();
+  idle();
   if(show) el("audio-status").textContent="Stopped.";
 }
 async function ready(){
@@ -21,11 +27,32 @@ function ring(hz,when,volume=.17,length=.23){
   const o=audio.createOscillator(), g=audio.createGain();
   o.type="sine"; o.frequency.value=hz;
   g.gain.setValueAtTime(.0001,when);
-  g.gain.exponentialRampToValueAtTime(volume,when+.018);
+  g.gain.exponentialRampToValueAtTime(volume,when+Math.min(.018,length*.4));
   g.gain.exponentialRampToValueAtTime(.0001,when+length);
-  o.connect(g).connect(audio.destination);oscillators.push(o);
-  o.onended=()=>{o.disconnect();g.disconnect();};
+  o.connect(g).connect(audio.destination);sources.add(o);
+  o.onended=()=>{sources.delete(o);o.disconnect();g.disconnect();};
   o.start(when);o.stop(when+length+.02);
+}
+function ocean(when){
+  const duration=1.75, rate=audio.sampleRate;
+  const buffer=audio.createBuffer(1,Math.ceil(rate*duration),rate);
+  const data=buffer.getChannelData(0);
+  let wash=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/data.length, white=Math.random()*2-1;
+    wash=.87*wash+.13*white;
+    data[i]=(wash+.12*white)*Math.sin(Math.PI*t)**2;
+  }
+  const wave=audio.createBufferSource(), filter=audio.createBiquadFilter(), gain=audio.createGain();
+  wave.buffer=buffer; filter.type="lowpass"; filter.Q.value=.7;
+  filter.frequency.setValueAtTime(330,when);
+  filter.frequency.linearRampToValueAtTime(1800,when+.62);
+  filter.frequency.exponentialRampToValueAtTime(220,when+duration);
+  gain.gain.value=.36;
+  wave.connect(filter).connect(gain).connect(audio.destination);
+  sources.add(wave);
+  wave.onended=()=>{sources.delete(wave);wave.disconnect();filter.disconnect();gain.disconnect();};
+  wave.start(when);
 }
 function drawStrip(i) {
   const rows=result.rows, strip=el("walk-strip");
@@ -61,7 +88,7 @@ function inspect(i){
   let message;
   if(row.kind==="prime") message="Proven prime. This position sounds a chime.";
   else if(row.kind==="neither") message="Neither prime nor composite.";
-  else if(row.kind==="candidate") message="Probable prime, not proved. No chime is assigned.";
+  else if(row.kind==="candidate") message="Primality unknown. This candidate passed the available checks but has not been proved.";
   else if(row.factors.length) message="Composite. Known small prime voices: "+row.factors.join(", ")+". Other factors may exist.";
   else message="Composite, ruled out by Miller–Rabin base "+row.witness+". No prime factor up to 97 strikes here; the higher voices aren’t known.";
   el("inspect-status").textContent=message;
@@ -76,7 +103,7 @@ function render(start,width){
 function finishRender(start,width){
   const {notes,pending}=result;
   const fromPreset=start>=DEEP&&start+BigInt(width)<=DEEP+DEEP_WIDTH;
-  const label=pending.length?"Partially verified; only proven primes will sound.":fromPreset?"Fully verified with PARI/GP certificates and browser checks.":"Fully verified.";
+  const label=pending.length?"Partially verified. Playback stops at the first unproved position.":fromPreset?"Fully verified with PARI/GP certificates and browser checks.":"Fully verified.";
   el("summary").textContent=notes.length+" proven prime"+(notes.length===1?"":"s")+" in "+fmt(width)+" positions starting at "+fmt(start)+". "+label;
   el("audio-status").textContent="";
   const grid=el("notes");grid.replaceChildren();
@@ -92,7 +119,7 @@ function finishRender(start,width){
   const list=el("candidate-list");list.replaceChildren();
   for(const row of pending){const li=document.createElement("li");li.textContent=fmt(row.n)+" (offset +"+fmt(row.i)+")";list.append(li);}
   el("offset").max=String(width-1);inspect(0);
-  el("play").disabled=!notes.length;el("walk").disabled=false;
+  idle();
 }
 function submit(updateUrl=true){
   el("error").textContent="";
@@ -114,52 +141,58 @@ document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click"
 el("offset").addEventListener("input",e=>{stop();inspect(Number(e.target.value));});
 el("prev-step").addEventListener("click",()=>{stop();inspect(Math.max(0,selected-1));});
 el("next-step").addEventListener("click",()=>{stop();inspect(Math.min(result.rows.length-1,selected+1));});
-el("walk").addEventListener("click",async()=>{
-  stop();const id=run, rows=result.rows, voices=rows.length<=256;
+async function playPassage(flute){
+  stop();
+  const id=run, rows=result.rows;
+  const blocked=rows.findIndex(row=>row.kind==="candidate");
+  const verified=blocked===-1?rows.length:blocked;
+  const voices=flute && rows.length<=256;
+  const step=flute?(rows.length<=64?.16:voices?.085:.035):Math.min(.35,9/(rows.length-1));
   el("walk").disabled=true;el("play").disabled=true;el("stop").disabled=false;
   inspect(0);
   let audible=true;
-  try { await ready(); } catch { audible=false; }
+  try{await ready();}catch{audible=false;}
   if(id!==run)return;
-  const step=rows.length<=64?.16:voices?.085:.035;
+  const lead=audible?.08:0;
+  const begin=performance.now()+lead*1000;
   if(audible){
-    const time=audio.currentTime+.08;
-    for(const row of rows){
-      const beat=time+row.i*step;
-      if(row.kind==="prime") ring(659.25,beat,.18,.22);
-      else if(voices && row.factors.length)for(const p of row.factors)ring(164.81*2**(VOICES.indexOf(p)/12),beat,.045/Math.sqrt(row.factors.length),step*.85);
+    const time=audio.currentTime+lead;
+    const volume=.16/Math.max(1,Math.sqrt(result.notes.length/45));
+    let noteNumber=0;
+    for(let i=0;i<verified;i++){
+      const row=rows[i], beat=time+i*step;
+      if(row.kind==="prime"){
+        const hz=flute?659.25:[523.25,659.25,783.99][noteNumber++%3];
+        const length=flute?.22:Math.min(.27,Math.max(.09,step*1.2));
+        // Leave a clean boundary for the ocean cue.
+        ring(hz,beat,flute?.18:volume,blocked!==-1?Math.min(length,(blocked-i)*step*.96):length);
+      }else if(voices && row.factors.length){
+        for(const p of row.factors)ring(164.81*2**(VOICES.indexOf(p)/12),beat,.045/Math.sqrt(row.factors.length),step*.85);
+      }
     }
+    if(blocked!==-1)ocean(time+blocked*step);
   }
-  el("audio-status").textContent=!audible?"Walking visually; audio is unavailable.":voices?"Playing the flute. Composite chords contain only known small voices.":"Walking every position. Only proven-prime chimes sound in this long passage.";
-  const begin=performance.now()+(audible?80:0);
+  el("audio-status").textContent=!audible?"Walking visually; audio is unavailable.":voices?"Playing the flute. Composites may sound incomplete chords.":"Playing prime chimes only.";
   const advance=now=>{
     if(id!==run)return;
-    const pos=Math.max(0,Math.floor((now-begin)/(step*1000)));
-    if(pos!==selected)inspect(Math.min(rows.length-1,pos));
-    if(now-begin<rows.length*step*1000+230)frame=requestAnimationFrame(advance);
-    else{stop();el("audio-status").textContent="Passage finished.";}
+    const elapsed=(now-begin)/1000;
+    if(blocked!==-1 && elapsed>=blocked*step){
+      inspect(blocked);
+      el("audio-status").textContent="Primality unknown at "+fmt(rows[blocked].n)+" (offset +"+fmt(blocked)+"). Playback paused here.";
+      // Leave Stop available so the listener can silence the wave.
+      idle();el("stop").disabled=!audible;
+      return;
+    }
+    const pos=Math.min(blocked===-1?rows.length-1:Math.max(0,blocked-1),Math.max(0,Math.floor(elapsed/step)));
+    if(pos!==selected)inspect(pos);
+    if(elapsed<rows.length*step+.27)frame=requestAnimationFrame(advance);
+    else{idle();el("audio-status").textContent="Passage finished.";}
   };
   frame=requestAnimationFrame(advance);
-});
+}
+el("walk").addEventListener("click",()=>playPassage(true));
+el("play").addEventListener("click",()=>playPassage(false));
 el("stop").addEventListener("click",()=>stop(true));
-el("play").addEventListener("click",async()=>{
-  stop();const id=run;const notes=result.notes;
-  if(!notes.length)return;
-  el("play").disabled=true;el("walk").disabled=true;el("stop").disabled=false;
-  try{
-    await ready(); if(id!==run) return;
-    const first=notes[0].i, span=notes.at(-1).i-first;
-    const unit=span?Math.min(.35,9/span):.35, start=audio.currentTime+.08;
-    el("audio-status").textContent=result.pending.length?"Playing proven primes only. An interval may contain unproved candidates.":"Playing proven primes. Chime intervals are proportional to the gaps.";
-    const volume=.16/Math.max(1,Math.sqrt(notes.length/45));
-    for (const [k,note] of notes.entries()){
-      const t=(note.i-first)*unit;
-      ring([523.25,659.25,783.99][k%3],start+t,volume,Math.min(.27,Math.max(.09,unit*1.2)));
-      timers.push(setTimeout(()=>{if(run===id)inspect(note.i);},(t+.08)*1000));
-    }
-    timers.push(setTimeout(()=>{if(run===id){stop();el("audio-status").textContent="Passage finished."; }},(span*unit+.46)*1000));
-  }catch(e){if(id===run){stop();el("audio-status").textContent=e.message;}}
-});
 el("chord").addEventListener("click",async()=>{
   const factors=result.rows[selected].factors;
   if(!factors.length)return;

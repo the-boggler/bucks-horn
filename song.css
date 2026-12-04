@@ -172,6 +172,7 @@ main { padding: 32px 0 60px; }
 .explanation summary { cursor: pointer; padding: 19px 0; font-weight: 800; }
 .explanation p { color: var(--muted); line-height: 1.55; max-width: 900px; }
 .proof-equation { border-left: 3px solid var(--prime); background: #132639; border-radius: 0 9px 9px 0; padding: 14px 16px; color: #dcf7e7; line-height: 1.8; font-size: .9rem; overflow-x: auto; }
-footer { border-top: 1px solid var(--border); padding: 20px 0 30px; color: #93a3b6; font-size: .82rem; }
+footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--border); padding: 20px 0 30px; color: #93a3b6; font-size: .82rem; }
+footer a { color: #8cdeee; text-underline-offset: .24em; }
 @media (max-width: 850px) { .hero { grid-template-columns: 1fr; } .hero-formula { max-width: 380px; } .inspector { grid-template-columns: 1fr; } .flute-movement { align-items: start; flex-direction: column; } }
 @media (max-width: 600px) { .site-header { min-height: 70px; } main { padding-top: 24px; } .hero h1 { font-size: 2.9rem; } .panel-heading, .horn-top { align-items: start; flex-direction: column; } .score-panel, .gaps-panel, .horn-panel { padding: 18px; } .detail-card { padding: 20px; } .hero-formula strong { font-size: 1.45rem; } .stream-line { align-items: start; flex-wrap: wrap; } .stream-line small { margin-left: 36px; } .overview-controls { flex-wrap: wrap; } #overviewSquares { max-width: 100%; } }

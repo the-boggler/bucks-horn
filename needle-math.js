@@ -1,5 +1,9 @@
 "use strict";
-const LIMIT = 1n << 64n;
+const FAST_LIMIT = 1n << 64n;
+// Sorenson & Webster, https://doi.org/10.1090/mcom/3134.
+// The first composite to pass all twelve bases is exactly this number.
+const EXACT_LIMIT = 318665857834031151167461n;
+const BASES12 = [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n];
 const DEEP = 10n ** 99n;
 const DEEP_WIDTH = 2048n;
 const BASES64 = [2n,325n,9375n,28178n,450775n,9780504n,1795265022n];
@@ -31,9 +35,9 @@ function classify(n,certified=new Set()) {
   if(VOICES.includes(n)) return {kind:"prime",factors:[]};
   const factors=VOICES.filter(p=>p*p<=n && n%p===0n);
   if(factors.length) return {kind:"composite",factors};
-  const w=witness(n,n<LIMIT?BASES64:VOICES.slice(0,12));
+  const w=witness(n,n<FAST_LIMIT?BASES64:BASES12);
   if(w!==null) return {kind:"composite",factors,witness:w};
-  return {kind:n<LIMIT || certified.has(n.toString())?"prime":"candidate",factors};
+  return {kind:n<EXACT_LIMIT || certified.has(n.toString())?"prime":"candidate",factors};
 }
 function scan(start,width,certified) {
   const rows=[];

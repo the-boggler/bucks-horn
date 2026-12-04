@@ -49,31 +49,36 @@ function launch(start,width,withAudio=true){
   };
 }
 (async()=>{
-  const start="18446744073709551550";
+  const start="318665857834031151167411";
   for(const mode of ["walk","play"]){
-    const app=launch(start,256);
+    const app=launch(start,64);
     await app.click(mode);
-    const unit=mode==="walk"?.085:9/255;
-    app.at(80+unit*3000+.01);assert.equal(app.position(),3); // Proven composite with no small voice.
+    const unit=mode==="walk"?.16:9/63;
+    assert.match(app.el["needle-inspect-status"].textContent,/Composite, ruled out/); // No small voice at +0.
+    app.at(80+unit*1000+.01);assert.equal(app.position(),1);
     assert.doesNotMatch(app.status(),/paused/);
-    app.at(80+unit*7000+.01);assert.equal(app.position(),7); // Proven prime.
-    assert.ok(app.notes.some(n=>Math.abs(n.at-(5.08+7*unit))<1e-8));
-    app.at(80+unit*79000+.01);assert.equal(app.position(),79);
-    assert.match(app.status(),/Primality unknown at 18,446,744,073,709,551,629.*paused/);
-    app.at(99999);assert.equal(app.position(),79);
+    app.at(80+unit*6000+.01);assert.equal(app.position(),6); // Proven prime.
+    assert.ok(app.notes.some(n=>Math.abs(n.at-(5.08+6*unit))<1e-8));
+    app.at(80+unit*50000+.01);assert.equal(app.position(),50);
+    assert.match(app.status(),/Primality unknown at 318,665,857,834,031,151,167,461.*paused/);
+    app.at(99999);assert.equal(app.position(),50);
     assert.equal(app.wave.length,1);assert.ok(app.wave[0].data[0]===0);
     assert.ok(app.wave[0].data.some(x=>Math.abs(x)>.01));
-    assert.ok(Math.abs(app.wave[0].at-(5.08+79*unit))<1e-8);
+    assert.ok(Math.abs(app.wave[0].at-(5.08+50*unit))<1e-8);
     assert.ok(app.notes.every(note=>note.at<app.wave[0].at));
     app.click("stop");assert.deepEqual(app.canceled,["wave"]);
   }
-  const noPrime=launch("18446744073709551629",64);
+  const noPrime=launch("318665857834031151167461",64);
   assert.equal(noPrime.el["needle-play"].disabled,false);
   await noPrime.click("play");noPrime.at(81);
   assert.equal(noPrime.position(),0);assert.equal(noPrime.notes.length,0);assert.equal(noPrime.wave.length,1);
-  const visual=launch(start,256,false);
-  await visual.click("walk");visual.at(7000);
-  assert.equal(visual.position(),79);assert.match(visual.status(),/paused/);assert.equal(visual.wave.length,0);
+  const visual=launch(start,64,false);
+  await visual.click("walk");visual.at(9000);
+  assert.equal(visual.position(),50);assert.match(visual.status(),/paused/);assert.equal(visual.wave.length,0);
+  const extended=launch("18446744073709551550",256);
+  await extended.click("play");extended.at(10000);
+  assert.equal(extended.position(),255);assert.equal(extended.wave.length,0);
+  assert.equal(extended.notes.length,7);assert.equal(extended.status(),"Passage finished.");
   const certified=launch("10%5E99",2048);
   await certified.click("play");certified.at(10000);
   assert.equal(certified.position(),2047);assert.equal(certified.wave.length,0);

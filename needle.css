@@ -31,3 +31,14 @@
 #needle-inspect-number{font:1rem ui-monospace,monospace;color:var(--text)}
 .needle-link{display:inline-flex;padding:.65rem .85rem;border:1px solid #526885;border-radius:10px;color:#8cdeee;text-underline-offset:.24em;margin-top:1rem}
 @media(max-width:600px){#needle-form{grid-template-columns:minmax(0,1fr)}#needle-form>*{grid-column:1!important;grid-row:auto!important}.needle-intro{margin-top:.4rem}}
+
+.needle-walk-score{margin:1rem 0 1.35rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:#142034;}
+.needle-walk-score h3{margin:0 0 .4rem}
+.needle-walk-score p{color:var(--muted);line-height:1.5;margin:.45rem 0}
+#needle-walk-count{color:var(--text);font-weight:700}
+#needle-walk-strip{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:.45rem}
+#needle-walk-strip button{width:100%;height:100%;text-align:left;font-size:.9rem}
+#needle-walk-strip strong,#needle-walk-strip span{display:block}
+#needle-walk-strip li.current button{border-color:var(--selected)}
+#needle-walk-strip li.prime strong{color:var(--prime)}
+#needle-walk-strip li.candidate strong{color:#ffd56d}

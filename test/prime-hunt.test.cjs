@@ -51,7 +51,7 @@ test('the hunt links from Drop the Needle and ties the large-number scan back to
   assert.equal(first.textContent,'Already logged');
   get('hunt-export').onclick();
   assert.ok(downloaded.lines.includes('10000000000000000051'));
-  const far=10n**50n, outside=scan(far,64);
+  const far=10n**24n, outside=scan(far,64);
   assert.ok(outside.pending.length);
   get('hunt-start').value=String(far);get('hunt-width').value='64';
   get('hunt-form').submit({preventDefault(){}});

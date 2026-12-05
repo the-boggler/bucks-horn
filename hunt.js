@@ -79,6 +79,16 @@
   $('atlas-prev').onclick=()=>displayAtlas({page:atlas.page.index-1});
   $('atlas-next').onclick=()=>displayAtlas({page:atlas.page.index+1});
   $('atlas-latest').onclick=()=>displayAtlas();
+  $('atlas-jump').addEventListener('submit',event=>{
+    event.preventDefault();
+    const raw=$('atlas-number').value.trim().replaceAll(',','');
+    const n=Number(raw);
+    if(!atlas||!/^[0-9]+$/.test(raw)||!Number.isSafeInteger(n)||n<2||n>atlas.coveredThrough){
+      $('atlas-status').textContent='Choose a number from 2 through '+fmt(atlas?.coveredThrough||1)+'.';
+      return;
+    }
+    displayAtlas({page:Math.floor((n-2)/256)});
+  });
   $('atlas-extend').onclick=()=>{
     if(!registry.email){$('atlas-status').textContent='Verify your email above to extend the atlas.';$('email').focus();return;}
     if(atlas)displayAtlas({extend:true,expected:atlas.lastIndex});

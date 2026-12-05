@@ -21,26 +21,35 @@ if(process.argv[2]!=='--apply')process.exit(0);
   assert.ok(!process.env.FIRESTORE_EMULATOR_HOST,'Do not use an emulator for the explicit production seed.');
   const token=process.env.ATLAS_SEED_ACCESS_TOKEN;
   assert.ok(token,'A project-authorized Google Cloud credential is required.');
-  const {initializeApp,deleteApp}=require('firebase-admin/app');
-  const {getFirestore}=require('firebase-admin/firestore');
-  const app=initializeApp({projectId,credential:{getAccessToken:async()=>({access_token:token,expires_in:1800})}});
-  try{
-    const db=getFirestore(app),ref=db.collection('primeHuntAtlas').doc('frontier');
-    if((await ref.get()).exists)throw Error('Atlas has a frontier already; refusing to overwrite it.');
-    const collection=ref.collection('pages');
-    const writer=db.bulkWriter({throttling:{initialOpsPerSecond:200,maxOpsPerSecond:250}});
-    const writes=pages.map(page=>writer.set(collection.doc(String(page.index)),page));
-    const [results]=await Promise.all([Promise.allSettled(writes),writer.close()]);
-    const failed=results.filter(x=>x.status==='rejected');
-    if(failed.length)throw Error(failed.length+' writes failed: '+failed[0].reason);
-    assert.equal((await collection.count().get()).data().count,pageCount);
-    await db.runTransaction(async txn=>{
-      const old=await txn.get(ref);
-      if(old.exists)throw Error('Atlas advanced during seeding; refusing to overwrite it.');
-      txn.create(ref,{index:pageCount-1,end,total});
-    });
-    const final=await ref.get();
-    assert.equal(final.get('end'),end);
-    console.log('Seed verified and frontier published.');
-  }finally{await deleteApp(app);}
+  const db='projects/'+projectId+'/databases/(default)/documents';
+  const frontier=db+'/primeHuntAtlas/frontier';
+  const request=async(path,method='GET',data)=>{
+    const res=await fetch('https://firestore.googleapis.com/v1/'+path,{method,
+      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      ...(data===undefined?{}:{body:JSON.stringify(data)})});
+    if(res.status===404&&method==='GET')return null;
+    if(!res.ok)throw Error(res.status+' '+(await res.text()).slice(0,500));
+    return res.json();
+  };
+  if(await request(frontier))throw Error('Atlas has a frontier already; refusing to overwrite it.');
+  const int=n=>({integerValue:String(n)});
+  function document(page){
+    const {index,start,end,primes}=page;
+    return {name:frontier+'/pages/'+index,fields:{index:int(index),start:int(start),end:int(end),
+      primes:{arrayValue:{values:primes.map(int)}}}};
+  }
+  for(let i=0;i<pages.length;i+=150){
+    const writes=pages.slice(i,i+150).map(page=>({update:document(page)}));
+    const result=await request(db+':commit','POST',{writes});
+    assert.equal(result.writeResults.length,writes.length);
+  }
+  const result=await request(frontier+':runAggregationQuery','POST',{structuredAggregationQuery:{
+    structuredQuery:{from:[{collectionId:'pages'}]},aggregations:[{alias:'pages',count:{}}]}});
+  const aggregate=result.find(x=>x.result)?.result?.aggregateFields?.pages?.integerValue;
+  assert.equal(Number(aggregate),pageCount);
+  await request(db+':commit','POST',{writes:[{update:{name:frontier,fields:{
+    index:int(pageCount-1),end:int(end),total:int(total)}},currentDocument:{exists:false}}]});
+  const final=await request(frontier);
+  assert.equal(Number(final.fields.end.integerValue),end);
+  console.log('Seed verified and frontier published.');
 })().catch(error=>{console.error(error.message);process.exitCode=1;});

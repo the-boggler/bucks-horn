@@ -7,12 +7,7 @@
   const widths=[64,256,1024,2048];
   let registry,atlas;
   let patch;
-  function textDownload(filename,lines){
-    const url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain;charset=utf-8'}));
-    const a=node('a');a.href=url;a.download=filename;a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }
-  $('archive-recipe').onclick=()=>textDownload('M136279841-recipe.txt',[
+  $('archive-recipe').onclick=()=>downloadPrimeText('M136279841-recipe.txt',[
     'M136279841 = 2^136279841 - 1',
     '41024320 decimal digits; 41024321 bytes with one trailing LF.',
     'SHA-256 of the full ASCII digit text including LF:',
@@ -20,7 +15,7 @@
     'Verification: https://www.mersenne.org/primes/press/M136279841.html'
   ]);
   $('export').onclick=()=>{
-    if(patch)textDownload('prime-hunt-'+patch.start+'.txt',[
+    if(patch)downloadPrimeText('prime-hunt-'+patch.start+'.txt',[
       '# Proven primes in the scanned patch from '+patch.start+' through '+(patch.start+BigInt(patch.width-1)),
       '# '+patch.pending+' unproved candidates omitted. Not a claim of first discovery.',
       ...patch.primes
@@ -28,7 +23,7 @@
   };
   $('atlas-download').onclick=()=>{
     const page=atlas?.page;
-    if(page)textDownload('prime-atlas-'+page.start+'-'+page.end+'.txt',[
+    if(page)downloadPrimeText('prime-atlas-'+page.start+'-'+page.end+'.txt',[
       '# Every prime from '+page.start+' through '+page.end,
       ...page.primes.map(String)
     ]);

@@ -4,7 +4,7 @@ const el = id => document.getElementById("needle-"+id);
 const widths = [64,256,1024,2048];
 const cert = new Set(globalThis.needleCertifiedOffsets.map(i=>(DEEP+BigInt(i)).toString()));
 const fmt = n => n.toLocaleString("en-US");
-let result, selected=0, audio, run=0, frame=0, sources=new Set(), stripStart=-1;
+let result, passage, selected=0, audio, run=0, frame=0, sources=new Set(), stripStart=-1;
 function idle(){
   el("play").disabled=!(result?.notes.length || result?.pending.length);
   el("walk").disabled=!result;
@@ -155,7 +155,7 @@ function inspect(i){
   for(const button of el("notes").children) button.classList.toggle("active",Number(button.dataset.offset)===i);
 }
 function render(start,width){
-  stop(); result=scan(start,width,cert); stripStart=-1;
+  stop(); result=scan(start,width,cert); passage={start,width}; stripStart=-1;
   finishRender(start,width);
 }
 function finishRender(start,width){
@@ -203,6 +203,15 @@ el("form").addEventListener("submit",e=>{e.preventDefault();submit();});
 document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
   const [p,w]=b.dataset.preset.split(",");el("start").value=p;el("width").value=w;submit();
 }));
+el("export").addEventListener("click",()=>{
+  if(!passage)return;
+  const {start,width}=passage;
+  downloadPrimeText("drop-the-needle-"+start+".txt",[
+    "# Verified primes from "+start+" through "+(start+BigInt(width-1)),
+    "# "+result.pending.length+" unproved candidates omitted.",
+    ...result.notes.map(note=>String(note.n))
+  ]);
+});
 el("offset").addEventListener("input",e=>{stop();inspect(Number(e.target.value));});
 el("prev-step").addEventListener("click",()=>{stop();inspect(Math.max(0,selected-1));});
 el("next-step").addEventListener("click",()=>{stop();inspect(Math.min(result.rows.length-1,selected+1));});

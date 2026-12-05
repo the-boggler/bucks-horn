@@ -23,7 +23,7 @@
       saved.add(r.prime);target.append(node('li',fmt(BigInt(r.prime))));
     }
     $('ledger-title').textContent=registry.shared?'Community finds':'Your finds on this browser';
-    $('storage').textContent=registry.shared?'Shared registry · showing the latest '+saved.size+' verified finds.':saved.size+' verified '+(saved.size===1?'find':'finds')+' saved on this browser. The shared registry is not enabled.';
+    $('storage').textContent=registry.shared?'Shared registry · showing '+saved.size+' recent verified finds. Only the primes you choose to log and their timestamps appear here.':saved.size+' verified '+(saved.size===1?'find':'finds')+' saved on this browser. The shared registry is not enabled.';
     for(const [number,button] of shown){
       button.disabled=saved.has(number);
       button.textContent=button.disabled?'Already logged':'Log this prime';

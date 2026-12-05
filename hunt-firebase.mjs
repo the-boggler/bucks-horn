@@ -5,7 +5,7 @@ export async function connectFirebase(config){
     import(cdn+'firebase-app-check.js'),import(cdn+'firebase-functions.js'),
   ]);
   const project=app.initializeApp(config.firebase,'prime-hunt');
-  check.initializeAppCheck(project,{provider:new check.ReCaptchaV3Provider(config.appCheckSiteKey),isTokenAutoRefreshEnabled:true});
+  check.initializeAppCheck(project,{provider:new check.ReCaptchaEnterpriseProvider(config.appCheckSiteKey),isTokenAutoRefreshEnabled:true});
   const identity=auth.getAuth(project);
   await identity.authStateReady();
   if(!identity.currentUser)await auth.signInAnonymously(identity);

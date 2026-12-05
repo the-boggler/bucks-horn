@@ -39,7 +39,8 @@ test('the hunt links from Drop the Needle and ties the large-number scan back to
       const record={prime};saved.push(record);return {created:true,record};
     },
   };
-  const s=vm.createContext({document:{getElementById:get,createElement:element},huntRegistry:{connect:async()=>fake},huntCatalog:catalog,scan,classify,parsePosition});
+  let downloaded;
+  const s=vm.createContext({downloadPrimeText:(filename,lines)=>downloaded={filename,lines},document:{getElementById:get,createElement:element},huntRegistry:{connect:async()=>fake},huntCatalog:catalog,scan,classify,parsePosition});
   vm.runInContext(fs.readFileSync(require.resolve('../hunt.js'),'utf8'),s);
   await new Promise(resolve=>setImmediate(resolve));
   assert.match(get('hunt-summary').textContent,/proven · 0 unproved/);
@@ -48,6 +49,15 @@ test('the hunt links from Drop the Needle and ties the large-number scan back to
   assert.ok(first);
   await first.onclick();assert.match(get('hunt-claim-status').textContent,/saved as a first find/);
   assert.equal(first.textContent,'Already logged');
+  get('hunt-export').onclick();
+  assert.ok(downloaded.lines.includes('10000000000000000051'));
+  const far=10n**50n, outside=scan(far,64);
+  assert.ok(outside.pending.length);
+  get('hunt-start').value=String(far);get('hunt-width').value='64';
+  get('hunt-form').submit({preventDefault(){}});
+  get('hunt-export').onclick();
+  assert.ok(outside.pending.every(row=>!downloaded.lines.includes(String(row.n))));
+  assert.match(downloaded.lines[1],/unproved candidates omitted/);
   get('hunt-known').onclick();
   assert.ok(get('hunt-results').children.some(x=>x.children.some(y=>y.textContent==='GIMPS Mersenne prime')));
   assert.match(fs.readFileSync(require.resolve('../needle.html'),'utf8'),/href="hunt.html"/);

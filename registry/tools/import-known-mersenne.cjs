@@ -23,7 +23,28 @@ async function main(){
   if(digits!==expected)throw Error('Decimal length mismatch.');
   const storage=numberStorage(digits);
   const hash=crypto.createHash('sha256');
-  for await(const chunk of fs.createReadStream(file))hash.update(chunk);
+  const moduli=[1000000007n,1000000009n,2305843009213693951n], residues=moduli.map(()=>0n);
+  let seen=0;
+  for await(const chunk of fs.createReadStream(file)){
+    hash.update(chunk);
+    let str=chunk.toString('ascii');
+    if(seen+chunk.length===bytes){
+      if(!str.endsWith('\n'))throw Error('Expected a single trailing line break.');
+      str=str.slice(0,-1);
+    }
+    if(!/^[0-9]+$/.test(str))throw Error('Expected plain ASCII decimal digits.');
+    for(let i=0;i<str.length;i+=1000){
+      const part=str.slice(i,i+1000),n=BigInt(part),scale=10n**BigInt(part.length);
+      moduli.forEach((m,j)=>{residues[j]=(residues[j]*scale+n)%m;});
+    }
+    seen+=chunk.length;
+  }
+  function expectedResidue(exp,m){
+    let r=1n,b=2n;
+    for(let n=BigInt(exp);n;n>>=1n){if(n&1n)r=r*b%m;b=b*b%m;}
+    return (r+m-1n)%m;
+  }
+  if(residues.some((r,j)=>r!==expectedResidue(p,moduli[j])))throw Error('Independent decimal residue check failed.');
   const sha256=hash.digest('hex');
   const metadata={storage,expression:'2^'+p+' - 1',exponent:p,digits,bytes,sha256,
     classification:'verified known prime',verificationSource:'https://www.mersenne.org/primes/'};

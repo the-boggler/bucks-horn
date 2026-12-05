@@ -4,7 +4,7 @@ const {onCall,HttpsError}=require('firebase-functions/v2/https');
 const {addClaim}=require('./claim.cjs');
 initializeApp();
 const db=getFirestore(), claims=db.collection('primeHuntClaims');
-const opts={region:'us-central1',cors:['https://the-boggler.github.io'],enforceAppCheck:true,maxInstances:2,timeoutSeconds:15};
+const opts={serviceAccount:'prime-hunt-runtime@prime-hunt-eratosthenes.iam.gserviceaccount.com',region:'us-central1',cors:['https://the-boggler.github.io'],enforceAppCheck:true,maxInstances:2,timeoutSeconds:15};
 function authenticate(request){
   if(!request.auth)throw new HttpsError('unauthenticated','A guest session is required.');
   return request.auth.uid;

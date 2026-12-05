@@ -20,7 +20,7 @@ exports.primeHuntClaim=onCall(opts,async request=>{
   if(token.email_verified!==true||typeof token.email!=='string'||token.firebase?.sign_in_provider==='anonymous'){
     throw new HttpsError('permission-denied','Verify your email to claim a find.');
   }
-  const result=await addClaim(db,request.data?.prime,uid,{name:request.data?.displayName,shareEmail:request.data?.shareEmail,verifiedEmail:token.email});
+  const result=await addClaim(db,request.data?.prime,uid,{name:request.data?.displayName,shareEmail:request.data?.shareEmail,verifiedEmail:token.email,certificate:request.data?.certificate});
   if(result.error==='invalid-name')throw new HttpsError('invalid-argument','Choose a display name of 1–64 characters, not an email address.');
   if(result.error==='invalid-argument')throw new HttpsError(result.error,'Only proven primes without a loaded catalog match can be logged.');
   if(result.error==='resource-exhausted')throw new HttpsError(result.error,'You can log up to 12 first finds per hour.');
@@ -45,4 +45,13 @@ exports.primeHuntAtlas=onCall(opts,async request=>{
   }
   if(data.page!==undefined&&(!Number.isInteger(data.page)||data.page<0))throw new HttpsError('invalid-argument','Choose a valid atlas page.');
   return {atlas:await readAtlas(db,data.page)};
+});
+
+exports.primeHuntCertificate=onCall(opts,async request=>{
+  authenticate(request);
+  const prime=request.data?.prime;
+  if(typeof prime!=='string'||!/^[1-9][0-9]{0,119}$/.test(prime))throw new HttpsError('invalid-argument','Enter a valid prime.');
+  const snap=await claims.doc(prime).get(),certificate=snap.get('certificate');
+  if(!certificate)throw new HttpsError('not-found','No saved certificate for this number.');
+  return {certificate};
 });

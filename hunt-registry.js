@@ -20,8 +20,13 @@
           r.onerror=()=>reject(r.error);
         });
       },
-      async claim(prime){
-        if(!/^[1-9][0-9]{0,23}$/.test(prime)||BigInt(prime)>=LIMIT||classify(BigInt(prime)).kind!=='prime'||huntCatalog.lookup(prime).length){
+      async claim(prime,profile){
+        let proof=false;
+        const payload=profile?.certificate;
+        if(root.huntProof?.integer(prime)&&typeof payload==='string'&&payload.length<=root.huntProof.MAX_CERT){
+          try{proof=root.huntProof.verify(prime,JSON.parse(payload),n=>classify(n).kind==='prime');}catch{}
+        }
+        if((!proof&&(!/^[1-9][0-9]{0,23}$/.test(prime)||BigInt(prime)>=LIMIT||classify(BigInt(prime)).kind!=='prime'))||huntCatalog.lookup(prime).length){
           throw Error('Only proven primes without a loaded catalog match can be logged.');
         }
         return new Promise((resolve,reject)=>{
@@ -30,7 +35,7 @@
           const r=s.get(prime);
           r.onsuccess=()=>{
             if(r.result){response={created:false,record:r.result};return;}
-            const record={prime,foundAt:Date.now()};
+            const record={prime,foundAt:Date.now(),...(proof?{proofMethod:'pocklington',certificate:payload}:{})};
             s.add(record);response={created:true,record};
           };
           t.oncomplete=()=>resolve(response);

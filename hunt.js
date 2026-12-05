@@ -6,7 +6,51 @@
   const saved=new Set();
   const widths=[64,256,1024,2048];
   let registry,atlas;
-  let patch;
+  let patch,activeProof;
+  const certificates=new Map();
+  const proofAPI=globalThis.huntProof;
+  function acceptCertificate(cert){
+    const n=cert?.n;
+    if(!proofAPI?.verify(n,cert,value=>classify(value).kind==='prime'))throw Error('The certificate did not verify.');
+    if(certificates.size>=20&&!certificates.has(n))certificates.delete(certificates.keys().next().value);
+    certificates.set(n,JSON.stringify(cert));
+  }
+  function downloadCertificate(n,payload){
+    downloadPrimeText('prime-'+n+'-certificate.json',[payload]);
+  }
+  function prove(n,button){
+    if(activeProof){$('proof-status').textContent='A proof attempt is already running.';return;}
+    if(typeof Worker!=='function'){$('proof-status').textContent='This browser does not support running a proof attempt.';return;}
+    const worker=new Worker('./hunt-proof-worker.js');
+    let timeout;
+    function done(text){
+      clearTimeout(timeout);worker.terminate();activeProof=null;
+      $('proof-status').textContent=text;button.disabled=false;
+    }
+    activeProof=worker;button.disabled=true;$('proof-status').textContent='Trying to build a certificate…';
+    timeout=setTimeout(()=>done('Stopped after five seconds. The number is still unproved.'),5000);
+    worker.onmessage=event=>{
+      try{
+        if(!event.data?.certificate){done('No certificate found by this bounded method. The number remains unproved.');return;}
+        acceptCertificate(event.data.certificate);
+        done(fmt(BigInt(n))+' is prime. Certificate verified.');
+        submit();
+      }catch(e){done(e.message);}
+    };
+    worker.onerror=()=>done('The proof could not run. The number remains unproved.');
+    worker.postMessage(n);
+  }
+  $('proof-file').addEventListener('change',async event=>{
+    const file=event.target.files?.[0];
+    if(!file)return;
+    try{
+      if(!proofAPI||file.size>proofAPI.MAX_CERT)throw Error('This certificate exceeds the file limit.');
+      const cert=JSON.parse(await file.text());acceptCertificate(cert);
+      $('start').value=cert.n;$('width').value='64';submit();
+      $('proof-status').textContent='Certificate verified for '+fmt(BigInt(cert.n))+'.';
+    }catch(e){$('proof-status').textContent=e.message;}
+    finally{event.target.value='';}
+  });
   $('archive-recipe').onclick=()=>downloadPrimeText('M136279841-recipe.txt',[
     'M136279841 = 2^136279841 - 1',
     '41024320 decimal digits; 41024321 bytes with one trailing LF.',
@@ -50,9 +94,17 @@
     const target=$('ledger');
     target.replaceChildren();saved.clear();
     for(const r of rows){
-      if(typeof r.prime!=='string'||!/^[1-9][0-9]{0,23}$/.test(r.prime)||classify(BigInt(r.prime)).kind!=='prime')continue;
+      if(typeof r.prime!=='string'||!/^[1-9][0-9]{0,119}$/.test(r.prime)||(r.proofMethod!=='pocklington'&&classify(BigInt(r.prime)).kind!=='prime'))continue;
       saved.add(r.prime);
       const row=node('li',fmt(BigInt(r.prime)));
+      if(r.proofMethod==='pocklington'&&(registry.certificate||r.certificate)){
+        const exportProof=node('button','Download proof');exportProof.type='button';
+        exportProof.onclick=async()=>{
+          try{downloadCertificate(r.prime,r.certificate||await registry.certificate(r.prime));}
+          catch(e){$('claim-status').textContent=e.message;}
+        };
+        row.append(exportProof);
+      }
       if(registry.shared){
         if(r.displayName)row.append(node('div','Found by '+r.displayName));
         if(Number.isFinite(r.foundAt))row.append(node('div',new Date(r.foundAt).toLocaleString()));
@@ -131,7 +183,7 @@
     }
     button.disabled=true;
     try{
-      const result=await registry.claim(n,{displayName,shareEmail:registry.shared&&$('email-choice').checked});
+      const result=await registry.claim(n,{displayName,shareEmail:registry.shared&&$('email-choice').checked,...(certificates.has(n)?{certificate:certificates.get(n)}:{})});
       if(registry.shared)$('email-choice').checked=false;
       $('claim-status').textContent=result.created
         ?fmt(BigInt(n))+(registry.shared?' is first logged in this shared registry.':' saved as a first find on this browser.')
@@ -140,7 +192,7 @@
     }catch(e){button.disabled=false;$('claim-status').textContent=e.message;}
   }
   function render(start,width){
-    const {notes,pending}=scan(start,width);
+    const {notes,pending}=scan(start,width,new Set(certificates.keys()));
     patch={start,width,primes:notes.map(row=>String(row.n)),pending:pending.length};
     $('summary').textContent=notes.length+' proven · '+pending.length+' unproved in '+fmt(width)+' beats starting at '+fmt(start)+'.';
     $('play').href='./needle.html?start='+start+'&width='+width;
@@ -154,8 +206,14 @@
         for(const match of matches)item.append(link(match.name+(match.gap?' · gap '+fmt(match.gap):''),match.url));
       }else if(row.kind==='candidate'){
         item.append(node('span','Unproved candidate. Not eligible to log.','hunt-state'));
+        if(proofAPI?.integer(n)){
+          const btn=node('button','Try to prove');btn.type='button';btn.onclick=()=>prove(n,btn);item.append(btn);
+        }
       }else{
-        item.append(node('span','Proven prime · no match in the loaded catalogs.','hunt-state'));
+        item.append(node('span',certificates.has(n)?'Proven by certificate · no match in the loaded catalogs.':'Proven prime · no match in the loaded catalogs.','hunt-state'));
+        if(certificates.has(n)){
+          const download=node('button','Download proof');download.type='button';download.onclick=()=>downloadCertificate(n,certificates.get(n));item.append(download);
+        }
         if(registry){
           const done=saved.has(n);
           const button=node('button',buttonLabel(done));
@@ -181,6 +239,7 @@
     const shift=((BigInt(words[0])<<32n)+BigInt(words[1]))%9000000000000000000n;
     $('start').value=String(10n**19n+shift);submit();
   };
+  $('proof-example').onclick=()=>{$('start').value='1000000000000000000000007';$('width').value='64';submit();};
   $('known').onclick=()=>{$('start').value=String((1n<<61n)-10n);$('width').value='64';submit();};
   $('attribution').addEventListener('submit',event=>event.preventDefault());
   $('withdraw').addEventListener('submit',async event=>{

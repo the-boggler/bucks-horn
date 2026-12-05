@@ -81,3 +81,25 @@ test('large archives are routed to files without relaxing the ordinary proof cei
   assert.throws(()=>numberStorage(0));
   assert.equal(server.eligible('1'.repeat(4097)),false);
 });
+test('a certificate proves a new 25-digit guess and binds exact factors and witnesses',()=>{
+  const p=require('../hunt-proof.js'),big='1000000000000000000000007';
+  assert.equal(fs.readFileSync(require.resolve('../hunt-proof.js'),'utf8'),fs.readFileSync(require.resolve('../registry/functions/certificate.cjs'),'utf8'));
+  assert.equal(classify(BigInt(big)).kind,'candidate');
+  const cert=p.generate(big,classify);
+  assert.ok(cert);
+  assert.equal(server.certified(big,JSON.stringify(cert)),JSON.stringify(cert));
+  assert.equal(server.certified(big,JSON.stringify({...cert,extra:'private'})),JSON.stringify(cert));
+  assert.equal(server.certified('1000000000000000000000049',JSON.stringify(cert)),null);
+  assert.equal(server.certified(big,JSON.stringify({...cert,factors:cert.factors.map(f=>({...f,a:'1'}))})),null);
+  assert.equal(server.certified(big,JSON.stringify({...cert,factors:[cert.factors[0]]})),null);
+  assert.equal(server.certified(big,JSON.stringify({...cert,factors:[...cert.factors,cert.factors[0]]})),null);
+  assert.equal(server.certified('318665857834031151167461',JSON.stringify({...cert,n:'318665857834031151167461'})),null);
+  assert.equal(server.certified(big,' '.repeat(27000)+JSON.stringify(cert)),null);
+  assert.equal(p.generate('341',classify),null);
+  const largest='113714189882794467006637309729014469441460127534563279083698774764653153032540949824541572411597866539367928380025470977';
+  assert.equal(largest.length,120);
+  const wide=p.generate(largest,classify);
+  assert.equal(wide.factors[0].q,'2');
+  assert.equal(wide.factors[0].e,385);
+  assert.ok(server.certified(largest,JSON.stringify(wide)));
+});

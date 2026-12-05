@@ -29,6 +29,7 @@ export async function connectFirebase(config){
   const list=functions.httpsCallable(service,'primeHuntList');
   const claim=functions.httpsCallable(service,'primeHuntClaim');
   const hideEmail=functions.httpsCallable(service,'primeHuntHideEmail');
+  const certificate=functions.httpsCallable(service,'primeHuntCertificate');
   const atlas=functions.httpsCallable(service,'primeHuntAtlas');
   return {shared:true,
     get email(){return identity.currentUser?.emailVerified?identity.currentUser.email:null;},
@@ -41,6 +42,7 @@ export async function connectFirebase(config){
     },
     async signOut(){await auth.signOut(identity);await auth.signInAnonymously(identity);},
     async list(){return (await list()).data.records;},
+    async certificate(prime){return (await certificate({prime})).data.certificate;},
     async atlas(data={}){return (await atlas(data)).data;},
     async hideEmail(prime){await hideEmail({prime});},
     async claim(prime,profile){return (await claim({prime,...profile})).data;}};

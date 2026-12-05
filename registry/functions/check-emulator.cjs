@@ -36,6 +36,12 @@ async function verify(){
     assert.equal(latest.page.start,first.page.end+1);
     assert.equal(latest.total,first.page.primes.length+latest.page.primes.length);
     console.log('Atlas race advanced once; the second stretch was contiguous.');
+    const big='1000000000000000000000007';
+    const certificate=JSON.stringify(require('./certificate.cjs').generate(big,require('../../needle-math.js').classify));
+    assert.equal((await addClaim(db,big,'test-a',profile)).error,'invalid-argument');
+    const large=await addClaim(db,big,'test-a',{...profile,certificate});
+    assert.equal(large.record.proofMethod,'pocklington');
+    assert.equal((await db.collection('primeHuntClaims').doc(big).get()).get('certificate'),certificate);
     const url='http://'+process.env.FIRESTORE_EMULATOR_HOST+'/v1/projects/'+projectId+'/databases/(default)/documents/primeHuntClaims/'+prime;
     const forbidden=await fetch(url);
     assert.equal(forbidden.status,403,'Firestore must reject direct unauthenticated reads.');

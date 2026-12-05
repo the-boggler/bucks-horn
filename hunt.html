@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101622"><meta name="description" content="Search a patch of the number line, prove primes, and log your finds."><title>Prime Hunt · Song of Eratosthenes</title><link rel="stylesheet" href="song.css"><link rel="stylesheet" href="needle.css"><link rel="stylesheet" href="hunt.css">
+<script defer src="needle-math.js?v=exact12"></script><script defer src="hunt-catalog.js"></script><script defer src="hunt-config.js"></script><script defer src="hunt-registry.js"></script><script defer src="hunt.js"></script></head>
+<body><div class="site-shell">
+<header class="site-header"><div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div><strong>Song of Eratosthenes</strong><small>By William Reed Buckley Mower</small></div><a class="needle-back" href="./needle.html">Drop the Needle</a></header>
+<main class="needle-page hunt-page">
+<section class="needle-intro"><p class="eyebrow">THE NUMBER LINE IS WIDE OPEN</p><h1>Prime Hunt</h1><p>Pick a patch. Find and hear primes near a number you choose. Log a proven find that doesn’t match the catalogs we’ve loaded.</p></section>
+<div class="hunt-layout">
+<section class="horn-panel" aria-labelledby="hunt-field"><p class="eyebrow">01 / SEARCH A PATCH</p><h2 id="hunt-field">Where will you look?</h2>
+<div class="needle-presets"><button id="hunt-random" type="button">Give me a new patch</button><button id="hunt-known" type="button">Find a listed prime</button></div>
+<form id="hunt-form"><label for="hunt-start">Start at</label><input id="hunt-start" type="text" value="10^19" maxlength="150" autocomplete="off" spellcheck="false" aria-describedby="hunt-start-help">
+<label for="hunt-width">Patch size</label><select id="hunt-width"><option value="64">64 beats</option><option value="256" selected>256 beats</option><option value="1024">1,024 beats</option><option value="2048">2,048 beats</option></select><button class="needle-primary" type="submit">Search patch</button></form>
+<p id="hunt-start-help">Use whole numbers or powers of ten. Only primes in the proven range qualify for the game.</p><p id="hunt-error" role="alert"></p>
+</section>
+<section class="horn-panel hunt-ledger" aria-labelledby="hunt-ledger-title"><p class="eyebrow">02 / THE LEDGER</p><h2 id="hunt-ledger-title">Your finds</h2><p id="hunt-storage" role="status">Opening the registry…</p><p id="hunt-claim-status" aria-live="polite"></p><ol id="hunt-ledger"></ol></section>
+</div>
+<section class="score-panel needle-score" aria-labelledby="hunt-results-title"><div class="needle-score-top"><div><p class="eyebrow">03 / THE FIELD NOTES</p><h2 id="hunt-results-title">Results</h2></div><a id="hunt-play" class="needle-link" href="./needle.html">Play this patch</a></div>
+<p id="hunt-summary" role="status"></p><ul id="hunt-results"></ul></section>
+<section class="horn-panel" aria-labelledby="hunt-source-title"><p class="eyebrow">WHAT COUNTS AS KNOWN?</p><h2 id="hunt-source-title">Catalogs we checked</h2>
+<p id="hunt-source-count"></p><ul><li><a href="https://www.mersenne.org/primes/">GIMPS list of Mersenne primes</a>, which covers a special family of primes.</li><li><a href="https://pzktupel.de/RecordGaps/GAP01.php">Published maximal prime-gap table</a>, checked for both endpoints of each listed gap.</li><li><a href="https://t5k.org/primes/search_proth.php">PrimePages search</a> is a separate lookup for the largest submitted primes. It is not part of the automatic match.</li></ul>
+<p><strong>No match</strong> only means the prime wasn’t in our loaded catalogs. <strong>First logged here</strong> only means it had not been saved in this registry. Neither means nobody knew the prime before.</p>
+</section>
+</main><footer>Prime Hunt · Song of Eratosthenes</footer></div></body></html>

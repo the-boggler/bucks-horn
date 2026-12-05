@@ -13,3 +13,6 @@ This is a static site. Open `index.html` to try it locally.
 Below 2^64, the browser uses [seven deterministic Miller–Rabin bases](https://ceur-ws.org/Vol-1326/020-Forisek.pdf). For larger numbers strictly below 318665857834031151167461, it uses the [first twelve prime bases, proved sufficient in this range](https://doi.org/10.1090/mcom/3134). At or above that bound, outside the certified passage, playback pauses at the first unproved candidate and plays one ocean wave instead of a prime chime. Proven composites do not stop playback, even if their chords are incomplete. Composite chords use known prime factors up to 97, beginning at each prime's square, just as in the original flute. Higher voices are not implied absent.
 
 Run the arithmetic regression checks with node test/needle.test.cjs. For local playback, serve this folder with any static HTTP server.
+
+## Prime Hunt
+Open `hunt.html` on a static HTTP server. The game uses the Drop the Needle arithmetic, the factual GIMPS exponent list and the published maximal-gap endpoints. PrimePages is linked for separate lookup, not counted as an automatic match. First logged in the registry does not mean first discovered. The ready-to-configure Firebase service is under `registry/`; local browser storage is the default.

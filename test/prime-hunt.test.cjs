@@ -1,0 +1,54 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const {scan,classify,parsePosition}=require('../needle-math.js');
+const catalog=require('../hunt-catalog.js');
+const server=require('../registry/functions/proof.cjs');
+test('catalog snapshot is internally consistent and lookup checks both gap endpoints',()=>{
+  assert.equal(catalog.data.mersenne.length,52);
+  assert.equal(new Set(catalog.data.mersenne).size,52);
+  assert.ok(catalog.data.mersenne.includes(136279841));
+  assert.equal(catalog.data.recordGaps.length,85);
+  assert.deepEqual(catalog.data,require('../registry/functions/catalog.cjs').data);
+  for(const [a,b,gap] of catalog.data.recordGaps){
+    assert.equal(BigInt(b)-BigInt(a),BigInt(gap));
+    assert.equal(classify(BigInt(a)).kind,'prime');
+    assert.equal(classify(BigInt(b)).kind,'prime');
+    for(const n of [a,b])assert.ok(catalog.lookup(n).some(r=>r.gap===gap));
+  }
+  assert.ok(catalog.lookup(String((1n<<61n)-1n)).some(r=>r.name.includes('GIMPS')));
+});
+test('the backend independently rejects composites, known entries, noncanonical and out-of-range claims',()=>{
+  for(let n=0n;n<12000n;n++)assert.equal(server.prime(n),classify(n).kind==='prime',String(n));
+  for(const invalid of ['341','0097','0','-2','2.1','3','113','318665857834031151167461',null,13])assert.equal(server.eligible(invalid),false);
+  assert.equal(server.prime(18446744073709551629n),true);
+  const field=scan(10n**19n,256);
+  assert.ok(field.notes.length>0);assert.equal(field.pending.length,0);
+  assert.ok(field.notes.every(r=>server.eligible(String(r.n))));
+});
+test('the hunt links from Drop the Needle and ties the large-number scan back to the flute',async()=>{
+  const names={};
+  const element=()=>({children:[],textContent:'',append(...kids){this.children.push(...kids);},replaceChildren(...kids){this.children=kids;},addEventListener(n,fn){this[n]=fn;}});
+  const get=id=>names[id]??=element();
+  get('hunt-start').value='10^19';get('hunt-width').value='256';
+  const saved=[], fake={
+    shared:false,async list(){return saved;},async claim(prime){
+      const known=saved.find(r=>r.prime===prime);
+      if(known)return {created:false,record:known};
+      const record={prime};saved.push(record);return {created:true,record};
+    },
+  };
+  const s=vm.createContext({document:{getElementById:get,createElement:element},huntRegistry:{connect:async()=>fake},huntCatalog:catalog,scan,classify,parsePosition});
+  vm.runInContext(fs.readFileSync(require.resolve('../hunt.js'),'utf8'),s);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(get('hunt-summary').textContent,/proven · 0 unproved/);
+  assert.match(get('hunt-play').href,/needle.html\?start=10000000000000000000&width=256/);
+  const first=get('hunt-results').children[0].children.find(x=>x.textContent==='Log this prime');
+  assert.ok(first);
+  await first.onclick();assert.match(get('hunt-claim-status').textContent,/saved as a first find/);
+  assert.equal(first.textContent,'Already logged');
+  get('hunt-known').onclick();
+  assert.ok(get('hunt-results').children.some(x=>x.children.some(y=>y.textContent==='GIMPS Mersenne prime')));
+  assert.match(fs.readFileSync(require.resolve('../needle.html'),'utf8'),/href="hunt.html"/);
+});

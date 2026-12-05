@@ -17,3 +17,9 @@
 #hunt-results .hunt-state{font-size:.87rem;color:var(--muted);margin-top:.25rem}
 @media(max-width:630px){.hunt-layout{grid-template-columns:1fr}}
 @media(max-width:360px){#hunt-form{grid-template-columns:1fr}#hunt-form>*{grid-column:1!important;grid-row:auto!important}}
+#hunt-account{margin:.8rem 0 1rem;border-top:1px solid var(--border);padding-top:.7rem}
+#hunt-account form:not([hidden]){display:grid;gap:.45rem;margin:.7rem 0}
+#hunt-account input:not([type=checkbox]){width:100%;box-sizing:border-box;min-width:0}
+#hunt-account input[type=checkbox]{min-height:0;accent-color:var(--prime)}
+#hunt-account button{justify-self:start}
+#hunt-account p{font-size:.88rem;overflow-wrap:anywhere;margin:.1rem 0}

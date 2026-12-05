@@ -16,3 +16,5 @@ Run the arithmetic regression checks with node test/needle.test.cjs. For local p
 
 ## Prime Hunt
 Open `hunt.html` on a static HTTP server. The game uses the Drop the Needle arithmetic, the factual GIMPS exponent list and the published maximal-gap endpoints. PrimePages is linked for separate lookup, not counted as an automatic match. First logged in the registry does not mean first discovered. The ready-to-configure Firebase service is under `registry/`; local browser storage is the default.
+
+The deployed registry uses Firebase email-link sign-in for claims. Guests may browse. The ledger displays a chosen finder name, prime and timestamp. It shows a verified email only for the individual claim where the finder opted in; the finder can hide it by signing in again and entering the claimed prime. Firebase Authentication keeps the sign-in email separate from public claim data. Claiming here does not request a payout or submit a result to GIMPS.

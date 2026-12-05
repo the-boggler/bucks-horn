@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getFirestore}=require('firebase-admin/firestore');
-const {addClaim}=require('./claim.cjs');
+const {addClaim,hideEmail}=require('./claim.cjs');
 async function verify(){
   assert.ok(process.env.FIRESTORE_EMULATOR_HOST,'Run this against a local emulator only.');
   const projectId='demo-prime-hunt';
@@ -9,10 +9,22 @@ async function verify(){
   try{
     const db=getFirestore(app);
     const prime='10000000000000000051';
-    const results=await Promise.all([addClaim(db,prime,'test-guest-a'),addClaim(db,prime,'test-guest-b')]);
+    const profile={name:'Test Finder',verifiedEmail:'test@example.invalid'};
+    const second='18446744073709551629';
+    const results=await Promise.all([addClaim(db,prime,'test-a',profile),addClaim(db,prime,'test-b',profile)]);
     assert.deepEqual(results.map(x=>x.created).sort(),[false,true]);
-    assert.deepEqual(results[0].record,results[1].record);
-    assert.equal((await addClaim(db,'341','test-guest-b')).error,'invalid-argument');
+    for(const r of results){
+      assert.equal(r.record.displayName,'Test Finder');
+      assert.equal(r.record.publicEmail,undefined);
+      assert.equal(r.record.ownerUid,undefined);
+    }
+    const ref=db.collection('primeHuntClaims').doc(second);
+    assert.equal((await addClaim(db,second,'test-a',{...profile,shareEmail:true})).record.publicEmail,profile.verifiedEmail);
+    assert.equal(await hideEmail(db,second,'test-b'),false);
+    assert.equal((await ref.get()).get('publicEmail'),profile.verifiedEmail);
+    assert.equal(await hideEmail(db,second,'test-a'),true);
+    assert.equal((await ref.get()).get('publicEmail'),undefined);
+    assert.equal((await addClaim(db,'341','test-b',profile)).error,'invalid-argument');
     const url='http://'+process.env.FIRESTORE_EMULATOR_HOST+'/v1/projects/'+projectId+'/databases/(default)/documents/primeHuntClaims/'+prime;
     const forbidden=await fetch(url);
     assert.equal(forbidden.status,403,'Firestore must reject direct unauthenticated reads.');

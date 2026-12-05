@@ -15,18 +15,45 @@
   function link(label,href){
     const el=node('a',label);el.href=href;return el;
   }
+  function updateAccount(){
+    if(!registry?.shared)return;
+    const email=registry.email;
+    $('account').hidden=false;$('login').hidden=!!email;$('signin').textContent=registry.pendingSignIn?'Finish signing in':'Send me a sign-in link';$('signout').hidden=!email;
+    $('attribution').hidden=!email;$('withdraw').hidden=!email;
+    $('email-choice').checked=false;
+    $('email-note').textContent=email?'Off by default. If checked, '+email+' will be visible to anyone until you hide it; others may copy it.':'';
+  }
+  function buttonLabel(done){return done?'Already logged':registry.shared?'Claim this prime':'Log this prime';}
   function renderLedger(rows){
     const target=$('ledger');
     target.replaceChildren();saved.clear();
     for(const r of rows){
       if(typeof r.prime!=='string'||!/^[1-9][0-9]{0,23}$/.test(r.prime)||classify(BigInt(r.prime)).kind!=='prime')continue;
-      saved.add(r.prime);target.append(node('li',fmt(BigInt(r.prime))));
+      saved.add(r.prime);
+      const row=node('li',fmt(BigInt(r.prime)));
+      if(registry.shared){
+        if(r.displayName)row.append(node('div','Found by '+r.displayName));
+        if(Number.isFinite(r.foundAt))row.append(node('div',new Date(r.foundAt).toLocaleString()));
+        if(r.publicEmail){
+          row.append(node('div',r.publicEmail));
+          if(r.mine){
+            const hide=node('button','Hide my email');hide.type='button';
+            hide.onclick=async()=>{
+              hide.disabled=true;
+              try{await registry.hideEmail(r.prime);renderLedger(await registry.list());}
+              catch(e){hide.disabled=false;$('claim-status').textContent=e.message;}
+            };
+            row.append(hide);
+          }
+        }
+      }
+      target.append(row);
     }
     $('ledger-title').textContent=registry.shared?'Community finds':'Your finds on this browser';
-    $('storage').textContent=registry.shared?'Shared registry · showing '+saved.size+' recent verified finds. Only the primes you choose to log and their timestamps appear here.':saved.size+' verified '+(saved.size===1?'find':'finds')+' saved on this browser. The shared registry is not enabled.';
+    $('storage').textContent=registry.shared?'Shared registry · showing '+saved.size+' recent verified finds. Public: the prime, finder’s display name, and timestamp. Email appears only if the finder opts in.':saved.size+' verified '+(saved.size===1?'find':'finds')+' saved on this browser. The shared registry is not enabled.';
     for(const [number,button] of shown){
       button.disabled=saved.has(number);
-      button.textContent=button.disabled?'Already logged':'Log this prime';
+      button.textContent=buttonLabel(button.disabled);
     }
   }
   function showStorageError(error){
@@ -34,9 +61,18 @@
     $('claim-status').textContent=error?.message||'Could not open the registry.';
   }
   async function save(n,button){
+    if(registry.shared&&!registry.email){
+      $('claim-status').textContent='Verify your email to claim this find, then choose a public display name.';
+      $('email').focus();return;
+    }
+    const displayName=registry.shared?$('name').value.trim():'';
+    if(registry.shared&&!displayName){
+      $('claim-status').textContent='Enter a public display name first.';$('name').focus();return;
+    }
     button.disabled=true;
     try{
-      const result=await registry.claim(n);
+      const result=await registry.claim(n,{displayName,shareEmail:registry.shared&&$('email-choice').checked});
+      if(registry.shared)$('email-choice').checked=false;
       $('claim-status').textContent=result.created
         ?fmt(BigInt(n))+(registry.shared?' is first logged in this shared registry.':' saved as a first find on this browser.')
         :fmt(BigInt(n))+' was already logged.';
@@ -61,7 +97,7 @@
         item.append(node('span','Proven prime · no match in the loaded catalogs.','hunt-state'));
         if(registry){
           const done=saved.has(n);
-          const button=node('button',done?'Already logged':'Log this prime');
+          const button=node('button',buttonLabel(done));
           button.type='button';button.disabled=done;button.onclick=()=>save(n,button);
           shown.set(n,button);item.append(button);
         }
@@ -85,8 +121,40 @@
     $('start').value=String(10n**19n+shift);submit();
   };
   $('known').onclick=()=>{$('start').value=String((1n<<61n)-10n);$('width').value='64';submit();};
+  $('attribution').addEventListener('submit',event=>event.preventDefault());
+  $('withdraw').addEventListener('submit',async event=>{
+    event.preventDefault();
+    try{
+      await registry.hideEmail($('withdraw-prime').value.trim().replaceAll(',',''));
+      $('withdraw-prime').value='';
+      renderLedger(await registry.list());
+      $('claim-status').textContent='Your email is hidden on that claim.';
+    }catch(e){$('claim-status').textContent=e.message;}
+  });
+  $('login').addEventListener('submit',async event=>{
+    event.preventDefault();$('signin').disabled=true;
+    try{
+      const returnUrl=new URL(location.origin+location.pathname);
+      returnUrl.searchParams.set('start',parsePosition($('start').value).toString());
+      returnUrl.searchParams.set('width',$('width').value);
+      const done=await registry.signIn($('email').value.trim(),returnUrl);
+      if(done){$('email').value='';updateAccount();renderLedger(await registry.list());$('name').focus();}
+      else {$('claim-status').textContent='Check your inbox for a sign-in link. No email is published by signing in.';}
+    }catch(e){$('claim-status').textContent='Could not sign in. Try a fresh link or check your address.';}
+    finally{$('signin').disabled=false;}
+  });
+  $('signout').onclick=async()=>{
+    try{await registry.signOut();$('name').value='';updateAccount();renderLedger(await registry.list());}
+    catch(e){$('claim-status').textContent='Could not sign out. '+e.message;}
+  };
   const data=huntCatalog.data;
   $('source-count').textContent='Snapshot '+data.asOf+': '+data.mersenne.length+' GIMPS entries and endpoints from '+data.recordGaps.length+' record gaps.';
+  if(typeof location!=='undefined'){
+    const params=new URLSearchParams(location.search);
+    const start=params.get('start'),width=params.get('width');
+    if(start&&start.length<=150)$('start').value=start;
+    if(widths.includes(Number(width)))$('width').value=width;
+  }
   submit();
-  huntRegistry.connect().then(async r=>{const records=await r.list();registry=r;renderLedger(records);submit();}).catch(showStorageError);
+  huntRegistry.connect().then(async r=>{const records=await r.list();registry=r;updateAccount();renderLedger(records);submit();}).catch(showStorageError);
 })();

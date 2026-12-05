@@ -8,9 +8,38 @@ export async function connectFirebase(config){
   check.initializeAppCheck(project,{provider:new check.ReCaptchaEnterpriseProvider(config.appCheckSiteKey),isTokenAutoRefreshEnabled:true});
   const identity=auth.getAuth(project);
   await identity.authStateReady();
+  const loginLink=auth.isSignInWithEmailLink(identity,location.href)?location.href:null;
+  const emailKey='prime-hunt-signin-email';
+  async function completeSignIn(email){
+    if(!loginLink)throw Error('Open the sign-in link from your email first.');
+    await auth.signInWithEmailLink(identity,email,loginLink);
+    try{localStorage.removeItem(emailKey);}catch{}
+    const url=new URL(location.href);
+    for(const p of ['apiKey','mode','oobCode','continueUrl','lang','tenantId'])url.searchParams.delete(p);
+    history.replaceState(null,'',url);
+  }
+  let pending=!!loginLink;
+  if(loginLink){
+    let saved=null;
+    try{saved=localStorage.getItem(emailKey);}catch{}
+    if(saved)try{await completeSignIn(saved);pending=false;}catch{}
+  }
   if(!identity.currentUser)await auth.signInAnonymously(identity);
   const service=functions.getFunctions(project,config.region||'us-central1');
   const list=functions.httpsCallable(service,'primeHuntList');
   const claim=functions.httpsCallable(service,'primeHuntClaim');
-  return {shared:true,async list(){return (await list()).data.records;},async claim(prime){return (await claim({prime})).data;}};
+  const hideEmail=functions.httpsCallable(service,'primeHuntHideEmail');
+  return {shared:true,
+    get email(){return identity.currentUser?.emailVerified?identity.currentUser.email:null;},
+    get pendingSignIn(){return pending;},
+    async signIn(email,returnUrl){
+      if(pending){await completeSignIn(email);pending=false;return true;}
+      await auth.sendSignInLinkToEmail(identity,email,{url:returnUrl.href,handleCodeInApp:true});
+      try{localStorage.setItem(emailKey,email);}catch{}
+      return false;
+    },
+    async signOut(){await auth.signOut(identity);await auth.signInAnonymously(identity);},
+    async list(){return (await list()).data.records;},
+    async hideEmail(prime){await hideEmail({prime});},
+    async claim(prime,profile){return (await claim({prime,...profile})).data;}};
 }

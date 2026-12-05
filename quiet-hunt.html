@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101622">
-<meta name="description" content="Quiet Hunt tests one Mersenne candidate at a time on your Mac. Download the opt-in Apple Silicon preview.">
-<title>Quiet Hunt · Prime Hunt</title>
+<meta name="description" content="Choose GIMPS software for Windows, Intel Mac, or Apple Silicon Mac and join the official Mersenne prime search.">
+<title>Join GIMPS · Prime Hunt</title>
 <link rel="canonical" href="https://the-boggler.github.io/bucks-horn/quiet-hunt.html">
 <link rel="stylesheet" href="./song.css">
 <link rel="stylesheet" href="./needle.css">
@@ -15,24 +15,24 @@
 <header class="site-header"><div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div><strong>Song of Eratosthenes</strong><small>By William Reed Buckley Mower</small></div><a class="needle-back" href="./hunt.html">Back to Prime Hunt</a></header>
 <main class="needle-page quiet-page">
 <section class="needle-intro quiet-hero" aria-labelledby="quiet-title">
-<p class="eyebrow">PRIME HUNT / DESKTOP LAB</p>
-<h1 id="quiet-title">Quiet Hunt</h1>
-<p class="quiet-lead">One candidate, a little idle time. Quiet Hunt lets your Mac test a Mersenne number while you’re away, then pauses when you come back.</p>
+<p class="eyebrow">PRIME HUNT / OFFICIAL GIMPS SEARCH</p>
+<h1 id="quiet-title">Hunt with GIMPS</h1>
+<p class="quiet-lead">To search for a new Mersenne prime, create your own GIMPS account and run software that gets assignments from PrimeNet and reports results back. Choose the route for your computer below.</p>
 <div class="quiet-actions">
-<a class="quiet-download" href="https://github.com/the-boggler/quiet-hunt/releases/download/v0.1.0-preview/Quiet-Hunt-0.1.0-mac-arm64-preview.zip">Download for Apple Silicon Mac</a>
-<a href="https://github.com/the-boggler/quiet-hunt/releases/tag/v0.1.0-preview">Release notes and checksum</a>
+<a class="quiet-download" href="https://www.mersenne.org/update/">Create a GIMPS account ↗</a>
+<a href="https://www.mersenne.org/gettingstarted/">Official getting-started guide ↗</a>
 </div>
-<p class="quiet-meta">Free preview · v0.1.0 · ZIP, about 120 MB · Not Apple-notarized</p>
+<p class="quiet-meta">Participation is free. A potential discovery requires independent verification under GIMPS rules.</p>
 </section>
-<section class="quiet-steps" aria-label="How Quiet Hunt works">
-<article class="horn-panel"><p class="eyebrow">01 / PICK</p><h2>Choose one candidate</h2><p>Enter a prime exponent <var>p</var>, or let Quiet Hunt pick one. The number you’ll test is 2<sup>p</sup> − 1. Even when <var>p</var> is prime, that number usually isn’t.</p></article>
-<article class="horn-panel"><p class="eyebrow">02 / LEAVE IT OPEN</p><h2>Use a little idle time</h2><p>Enable Quiet Hunt and leave your Mac plugged in and idle or locked. It aims for about 10% of one CPU core and pauses on battery, during active use, or if the Mac gets too hot.</p></article>
-<article class="horn-panel"><p class="eyebrow">03 / COME BACK</p><h2>See what the test found</h2><p>The Lucas–Lehmer test gives an exact prime or composite result for your candidate. The app saves its place on your Mac so you can resume. It doesn’t keep the Mac awake or run while it sleeps.</p></article>
+<section class="quiet-steps" aria-label="Choose GIMPS software">
+<article class="horn-panel"><p class="eyebrow">APPLE SILICON MAC</p><h2>Mlucas</h2><p>Mlucas supports ARM CPUs and can run long Mersenne primality tests. Build it from its open-source code, then use AutoPrimeNet to get assignments, report progress, and submit results.</p><p><a href="https://github.com/primesearch/Mlucas#readme">Mlucas source and Mac build steps ↗</a></p><p><a href="https://download.mersenne.ca/AutoPrimeNet/">AutoPrimeNet setup and download ↗</a></p><p>This route uses two programs and a Terminal setup. It is not a one-click Mac installer.</p></article>
+<article class="horn-panel"><p class="eyebrow">INTEL MAC / LINUX</p><h2>mprime</h2><p>GIMPS's command-line client connects to PrimeNet itself. Download the version for your system and follow GIMPS's setup instructions. The listed macOS build requires an Intel CPU.</p><p><a href="https://www.mersenne.org/download/">Official mprime downloads ↗</a></p></article>
+<article class="horn-panel"><p class="eyebrow">WINDOWS</p><h2>Prime95</h2><p>GIMPS's Windows app can request assignments, save its progress, and report results to PrimeNet. Enter the GIMPS user ID you created during setup.</p><p><a href="https://www.mersenne.org/download/">Official Prime95 download ↗</a></p></article>
 </section>
-<section class="horn-panel quiet-limits" aria-labelledby="quiet-limits-title">
-<p class="eyebrow">WHAT THIS DOWNLOAD DOES</p><h2 id="quiet-limits-title">An offline experiment, not a prize entry</h2>
-<p>This public preview tests prime exponents up to 150,000. It doesn’t contact PrimeNet, contribute to the shared Prime Atlas, submit results to GIMPS, or enter anyone for a cash award. It doesn’t start itself at login.</p>
-<p>Quiet Hunt is independent of GIMPS. For official work assignments and award eligibility, start with the <a href="https://www.mersenne.org/gettingstarted/">GIMPS setup guide</a>.</p>
-<p>The download is for Apple Silicon only. macOS may block this non-notarized build. If it does, use the <a href="https://github.com/the-boggler/quiet-hunt">source build instructions</a> rather than disabling Gatekeeper.</p>
+<section class="horn-panel quiet-limits" aria-labelledby="quiet-next-title">
+<p class="eyebrow">AFTER SETUP</p><h2 id="quiet-next-title">Let the assignment run</h2>
+<p>Primality tests may take weeks or longer. Keep the program running when practical, check its saved work and your GIMPS account, and let its assignment handler report progress so the assignment stays active. For the Apple Silicon route, keep both Mlucas and AutoPrimeNet running.</p>
+<p>If a result suggests a new prime, keep the result and proof files private and follow GIMPS's evidence, confidentiality, verification, and award-claim process yourself. This website cannot claim a prize or establish a world-first discovery.</p>
+<p><a href="https://www.mersenne.org/legal/">Read the official award rules ↗</a> · <a href="https://www.mersenne.org/gettingstarted/">GIMPS setup guide ↗</a></p>
 </section>
-</main><footer>Quiet Hunt · Song of Eratosthenes</footer></div></body></html>
+</main><footer>Prime Hunt · Song of Eratosthenes</footer></div></body></html>

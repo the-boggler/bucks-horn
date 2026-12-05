@@ -62,3 +62,12 @@ test('atlas tiles start at two, cover adjacent blocks, and exactly enumerate pri
   }
   assert.equal(sievePage(-1),null);
 });
+test('large archives are routed to files without relaxing the ordinary proof ceiling',()=>{
+  const {numberStorage,INLINE_DIGITS}=require('../registry/functions/number-storage.cjs');
+  assert.equal(numberStorage(24),'inline');
+  assert.equal(numberStorage(INLINE_DIGITS),'inline');
+  assert.equal(numberStorage(INLINE_DIGITS+1),'file');
+  assert.equal(numberStorage(41024320),'file');
+  assert.throws(()=>numberStorage(0));
+  assert.equal(server.eligible('1'.repeat(4097)),false);
+});

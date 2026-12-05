@@ -1,4 +1,5 @@
 const {eligible}=require('./proof.cjs');
+const {numberStorage}=require('./number-storage.cjs');
 function publicRecord(prime,data,uid){
   return {prime,foundAt:data.foundAt,displayName:data.displayName||'Earlier find',
     ...(typeof data.publicEmail==='string'?{publicEmail:data.publicEmail}:{}),
@@ -21,7 +22,7 @@ async function addClaim(db,id,uid,profile,now=Date.now()){
     if(existing.exists)return {created:false,record:publicRecord(id,existing.data(),uid)};
     const count=quota.get('hour')===hour?quota.get('count'):0;
     if(count>=12)return {error:'resource-exhausted'};
-    const data={foundAt:now,ownerUid:uid,displayName};
+    const data={foundAt:now,ownerUid:uid,displayName,storage:numberStorage(id.length)};
     if(profile.shareEmail===true&&typeof profile.verifiedEmail==='string')data.publicEmail=profile.verifiedEmail;
     txn.create(ref,data);
     txn.set(limit,{hour,count:count+1});

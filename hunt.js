@@ -6,6 +6,33 @@
   const saved=new Set();
   const widths=[64,256,1024,2048];
   let registry,atlas;
+  let patch;
+  function textDownload(filename,lines){
+    const url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain;charset=utf-8'}));
+    const a=node('a');a.href=url;a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  $('archive-recipe').onclick=()=>textDownload('M136279841-recipe.txt',[
+    'M136279841 = 2^136279841 - 1',
+    '41024320 decimal digits; 41024321 bytes with one trailing LF.',
+    'SHA-256 of the full ASCII digit text including LF:',
+    '55fbaaba02ba3b45c77e55d749078eacb1f1bac06d19337501aeae6bbfb03a68',
+    'Verification: https://www.mersenne.org/primes/press/M136279841.html'
+  ]);
+  $('export').onclick=()=>{
+    if(patch)textDownload('prime-hunt-'+patch.start+'.txt',[
+      '# Proven primes in the scanned patch from '+patch.start+' through '+(patch.start+BigInt(patch.width-1)),
+      '# '+patch.pending+' unproved candidates omitted. Not a claim of first discovery.',
+      ...patch.primes
+    ]);
+  };
+  $('atlas-download').onclick=()=>{
+    const page=atlas?.page;
+    if(page)textDownload('prime-atlas-'+page.start+'-'+page.end+'.txt',[
+      '# Every prime from '+page.start+' through '+page.end,
+      ...page.primes.map(String)
+    ]);
+  };
   function node(tag,value,cls=''){
     const el=document.createElement(tag);
     if(value!==undefined)el.textContent=value;
@@ -71,7 +98,7 @@
       $('atlas-next').disabled=!page||page.index===atlas.lastIndex;
       $('atlas-range').textContent=page?fmt(page.start)+'–'+fmt(page.end):'';
       $('atlas-primes').textContent=page?(page.primes.length?page.primes.map(fmt).join(', '):'No primes in this checked stretch.'):'';
-      $('atlas-play').hidden=!page;
+      $('atlas-play').hidden=!page;$('atlas-download').hidden=!page;
       if(page)$('atlas-play').href='./needle.html?start='+page.start+'&width=256';
     }catch(e){$('atlas-status').textContent=e.message||'Atlas unavailable.';}
     finally{$('atlas-extend').disabled=!!atlas&&atlas.coveredThrough===atlas.limit;}
@@ -119,6 +146,7 @@
   }
   function render(start,width){
     const {notes,pending}=scan(start,width);
+    patch={start,width,primes:notes.map(row=>String(row.n)),pending:pending.length};
     $('summary').textContent=notes.length+' proven · '+pending.length+' unproved in '+fmt(width)+' beats starting at '+fmt(start)+'.';
     $('play').href='./needle.html?start='+start+'&width='+width;
     $('results').replaceChildren();shown.clear();

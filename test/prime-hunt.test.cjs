@@ -52,3 +52,13 @@ test('the hunt links from Drop the Needle and ties the large-number scan back to
   assert.ok(get('hunt-results').children.some(x=>x.children.some(y=>y.textContent==='GIMPS Mersenne prime')));
   assert.match(fs.readFileSync(require.resolve('../needle.html'),'utf8'),/href="hunt.html"/);
 });
+test('atlas tiles start at two, cover adjacent blocks, and exactly enumerate primes',()=>{
+  const {sievePage,LIMIT}=require('../registry/functions/atlas.cjs');
+  for(const i of [0,1,2,1000,Math.floor((LIMIT-2)/256)]){
+    const r=sievePage(i);
+    assert.equal(r.start,2+i*256);
+    assert.equal(r.end,Math.min(LIMIT,r.start+255));
+    assert.deepEqual(r.primes,Array.from({length:r.end-r.start+1},(_,j)=>r.start+j).filter(n=>classify(BigInt(n)).kind==='prime'));
+  }
+  assert.equal(sievePage(-1),null);
+});

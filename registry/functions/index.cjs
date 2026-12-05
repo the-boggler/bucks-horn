@@ -32,3 +32,17 @@ exports.primeHuntHideEmail=onCall(opts,async request=>{
   if(!await hideEmail(db,request.data?.prime,uid))throw new HttpsError('permission-denied','Only the finder can hide this email.');
   return {ok:true};
 });
+
+const {readAtlas,extendAtlas}=require('./atlas.cjs');
+exports.primeHuntAtlas=onCall(opts,async request=>{
+  const uid=authenticate(request),data=request.data||{};
+  if(data.extend===true){
+    if(request.auth.token.email_verified!==true)throw new HttpsError('permission-denied','Verify your email to extend the atlas.');
+    if(!Number.isInteger(data.expected)||data.expected< -1)throw new HttpsError('invalid-argument','Refresh the atlas and try again.');
+    const result=await extendAtlas(db,uid,data.expected);
+    if(result.error)throw new HttpsError(result.error,'You can extend the atlas up to 12 times per hour.');
+    return {result,atlas:await readAtlas(db)};
+  }
+  if(data.page!==undefined&&(!Number.isInteger(data.page)||data.page<0))throw new HttpsError('invalid-argument','Choose a valid atlas page.');
+  return {atlas:await readAtlas(db,data.page)};
+});

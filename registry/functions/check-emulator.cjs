@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getFirestore}=require('firebase-admin/firestore');
 const {addClaim,hideEmail}=require('./claim.cjs');
+const {readAtlas,extendAtlas}=require('./atlas.cjs');
 async function verify(){
   assert.ok(process.env.FIRESTORE_EMULATOR_HOST,'Run this against a local emulator only.');
   const projectId='demo-prime-hunt';
@@ -25,6 +26,16 @@ async function verify(){
     assert.equal(await hideEmail(db,second,'test-a'),true);
     assert.equal((await ref.get()).get('publicEmail'),undefined);
     assert.equal((await addClaim(db,'341','test-b',profile)).error,'invalid-argument');
+    assert.equal((await readAtlas(db)).coveredThrough,1);
+    const race=await Promise.all([extendAtlas(db,'test-a',-1),extendAtlas(db,'test-b',-1)]);
+    assert.deepEqual(race.map(x=>x.changed).sort(),[false,true]);
+    assert.equal((await readAtlas(db)).coveredThrough,257);
+    assert.equal((await extendAtlas(db,'test-a',0)).changed,true);
+    const latest=await readAtlas(db),first=await readAtlas(db,0);
+    assert.equal(latest.coveredThrough,513);
+    assert.equal(latest.page.start,first.page.end+1);
+    assert.equal(latest.total,first.page.primes.length+latest.page.primes.length);
+    console.log('Atlas race advanced once; the second stretch was contiguous.');
     const url='http://'+process.env.FIRESTORE_EMULATOR_HOST+'/v1/projects/'+projectId+'/databases/(default)/documents/primeHuntClaims/'+prime;
     const forbidden=await fetch(url);
     assert.equal(forbidden.status,403,'Firestore must reject direct unauthenticated reads.');

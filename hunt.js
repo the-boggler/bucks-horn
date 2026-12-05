@@ -5,7 +5,7 @@
   const shown=new Map();
   const saved=new Set();
   const widths=[64,256,1024,2048];
-  let registry;
+  let registry,atlas;
   function node(tag,value,cls=''){
     const el=document.createElement(tag);
     if(value!==undefined)el.textContent=value;
@@ -56,7 +56,35 @@
       button.textContent=buttonLabel(button.disabled);
     }
   }
+  async function displayAtlas(data={}){
+    if(!registry?.atlas){$('atlas-status').textContent='Shared atlas is not available in this build.';return;}
+    $('atlas-extend').disabled=true;
+    try{
+      const response=await registry.atlas(data);
+      atlas=response.atlas;
+      $('atlas-controls').hidden=false;
+      $('atlas-status').textContent=(atlas.lastIndex<0?'Nothing checked yet. Start at 2.':
+        'Checked every number from 2 through '+fmt(atlas.coveredThrough)+' · '+fmt(atlas.total)+' primes.')
+        +(response.result?.changed===false&&!response.result.capped?' The frontier changed; showing the latest stretch.':'');
+      const page=atlas.page;
+      $('atlas-prev').disabled=!page||page.index===0;
+      $('atlas-next').disabled=!page||page.index===atlas.lastIndex;
+      $('atlas-range').textContent=page?fmt(page.start)+'–'+fmt(page.end):'';
+      $('atlas-primes').textContent=page?(page.primes.length?page.primes.map(fmt).join(', '):'No primes in this checked stretch.'):'';
+      $('atlas-play').hidden=!page;
+      if(page)$('atlas-play').href='./needle.html?start='+page.start+'&width=256';
+    }catch(e){$('atlas-status').textContent=e.message||'Atlas unavailable.';}
+    finally{$('atlas-extend').disabled=!!atlas&&atlas.coveredThrough===atlas.limit;}
+  }
+  $('atlas-prev').onclick=()=>displayAtlas({page:atlas.page.index-1});
+  $('atlas-next').onclick=()=>displayAtlas({page:atlas.page.index+1});
+  $('atlas-latest').onclick=()=>displayAtlas();
+  $('atlas-extend').onclick=()=>{
+    if(!registry.email){$('atlas-status').textContent='Verify your email above to extend the atlas.';$('email').focus();return;}
+    if(atlas)displayAtlas({extend:true,expected:atlas.lastIndex});
+  };
   function showStorageError(error){
+    $('atlas-status').textContent='Shared atlas is unavailable right now.';
     $('storage').textContent='Registry unavailable. You can still search and play a patch.';
     $('claim-status').textContent=error?.message||'Could not open the registry.';
   }
@@ -156,5 +184,5 @@
     if(widths.includes(Number(width)))$('width').value=width;
   }
   submit();
-  huntRegistry.connect().then(async r=>{const records=await r.list();registry=r;updateAccount();renderLedger(records);submit();}).catch(showStorageError);
+  huntRegistry.connect().then(async r=>{const records=await r.list();registry=r;updateAccount();renderLedger(records);submit();displayAtlas();}).catch(showStorageError);
 })();

@@ -1,0 +1,15 @@
+.quiet-page{--quiet-green:#bfe3c3;--quiet-gold:#f4cf83}
+.quiet-hero{padding:clamp(1.1rem,4vw,2.6rem);background:radial-gradient(circle at 87% 0%,#293f36 0,transparent 56%),#13201e;border:1px solid #3e574e;border-radius:20px}
+.quiet-hero .eyebrow,.quiet-steps .eyebrow{color:var(--quiet-green)}
+.quiet-lead{max-width:42rem}
+.quiet-actions{display:flex;flex-wrap:wrap;gap:.7rem 1.25rem;align-items:center;margin:1.3rem 0 .55rem}
+.quiet-actions a,.quiet-limits a,.quiet-callout a{color:#afe7f2;text-underline-offset:.2em}
+.quiet-actions .quiet-download{display:inline-flex;align-items:center;min-height:44px;padding:.55rem .85rem;border-radius:9px;background:var(--quiet-gold);color:#241b0c;font-weight:700;text-decoration:none}
+.quiet-actions a:focus-visible,.quiet-limits a:focus-visible,.quiet-callout a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.quiet-meta{font-size:.87rem;color:#c4d4c9;margin:0}
+.quiet-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem}
+.quiet-steps .horn-panel,.quiet-limits{min-width:0}
+.quiet-steps h2,.quiet-limits h2{margin-top:.25rem}
+.quiet-callout{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.45rem 1rem;padding:.8rem 1rem;border:1px solid #42565b;border-radius:10px;background:#142423}
+.quiet-callout p{margin:0}.quiet-callout a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+@media(max-width:680px){.quiet-steps{grid-template-columns:1fr}.quiet-actions{align-items:flex-start;flex-direction:column}}

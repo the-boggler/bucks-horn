@@ -103,3 +103,14 @@ test('a certificate proves a new 25-digit guess and binds exact factors and witn
   assert.equal(wide.factors[0].e,385);
   assert.ok(server.certified(largest,JSON.stringify(wide)));
 });
+
+test('Prime Hunt links to the Quiet Hunt explainer and public preview without promising a payout',()=>{
+  const hunt=fs.readFileSync(require.resolve('../hunt.html'),'utf8');
+  const info=fs.readFileSync(require.resolve('../quiet-hunt.html'),'utf8');
+  assert.match(hunt,/href="\.\/quiet-hunt\.html"/);
+  assert.match(info,/href="\.\/hunt\.html"/);
+  assert.match(info,/releases\/download\/v0\.1\.0-preview\/Quiet-Hunt-0\.1\.0-mac-arm64-preview\.zip/);
+  assert.match(info,/offline experiment, not a prize entry/i);
+  assert.match(info,/doesn’t contact PrimeNet/);
+  assert.match(info,/Not Apple-notarized/);
+});

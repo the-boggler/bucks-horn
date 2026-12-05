@@ -1,6 +1,6 @@
 "use strict";
 
-// Song of Primes — an interactive pulse model by William Reed Buckley Mower.
+// Song of Eratosthenes — an interactive pulse model by William Reed Buckley Mower.
 // This is an exact finite sieve visualization, not a closed-form gap predictor.
 
 function buildPulseMap(limit) {

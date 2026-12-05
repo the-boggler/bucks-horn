@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101622">
-  <meta name="description" content="An interactive score of prime source pulses and the gaps they leave. By William Reed Buckley Mower.">
-  <title>Buck’s Horn — Song of Primes</title>
+  <meta name="description" content="The Song of Eratosthenes: hear the sieve's prime voices, composite chords, and prime gaps. By William Reed Buckley Mower.">
+  <title>Song of Eratosthenes</title>
   <link rel="stylesheet" href="song.css">
   <link rel="stylesheet" href="needle.css">
 </head>
@@ -13,22 +13,25 @@
   <div class="site-shell">
     <header class="site-header">
       <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <div><strong>Buck’s Horn</strong><small>By William Reed Buckley Mower</small></div>
+      <div><strong>Song of Eratosthenes</strong><small>By William Reed Buckley Mower</small></div>
     </header>
 
     <main>
       <section class="hero">
         <div>
           <p class="eyebrow">AN INTERACTIVE PULSE SCORE</p>
-          <h1>The song of primes.</h1>
-          <p>Each prime source rings from its square onward. Sound the sources together: their strikes cover composites, their collisions make chords, and the silent openings are primes. The distances between openings are the prime gaps.</p>
+          <h1>The Song of Eratosthenes.</h1>
+          <div class="hero-copy">
+            <p><strong>The math is the Sieve of Eratosthenes.</strong> Start each prime at its square and mark its multiples. The unmarked numbers from 2 onward are prime. Starting at the squares is part of the known sieve, too.</p>
+            <p><strong>Here you can hear the sieve.</strong> A sieve can cross out 12 once and move on. This score lets you hear both the 2 and 3 voices at 12, then hear the gap between the prime chimes at 11 and 13. Same sieve, different instrument.</p>
+          </div>
         </div>
         <div class="hero-formula"><span>READ THE SCORE</span><strong>gap = next − prime</strong><small>One plus the number of covered positions between two openings.</small><a class="needle-link" href="needle.html">Drop the Needle</a></div>
       </section>
 
       <section class="horn-panel" aria-labelledby="hornHeading">
         <div class="horn-top">
-          <div><p class="eyebrow">PICK A SPOT AND BLOW</p><h2 id="hornHeading">Buck’s Horn</h2><p>Choose a starting position. Source notes mark covered numbers; every open prime rings a chime. The time between chimes is the prime gap. Sources begin with 2, 3, 5, and 7; 11 joins at 121 and 13 at 169.</p></div>
+          <div><p class="eyebrow">PICK A SPOT AND BLOW</p><h2 id="hornHeading">Hear the sieve</h2><p>Choose a starting position. Source notes mark covered numbers; every open prime rings a chime. The time between chimes is the prime gap. Sources begin with 2, 3, 5, and 7; 11 joins at 121 and 13 at 169.</p></div>
           <div class="performance-controls"><button type="button" id="blowButton" class="blow-button" aria-pressed="false">Enable sound</button><button type="button" id="pauseButton" class="pause-button">Pause motion</button></div>
         </div>
         <div id="hornNotes" class="horn-notes" aria-label="Active source notes"></div>
@@ -64,19 +67,19 @@
       </section>
 
       <details class="explanation">
-        <summary>Proof: why the silent openings are primes</summary>
+        <summary>Why the sieve’s unmarked numbers are prime</summary>
         <p><strong>Claim.</strong> Through any bound N ≥ 2, use every prime note q with q² ≤ N. Let C be the union of its strikes q², q² + q, q² + 2q, … through N. Then the numbers in {2, …, N} outside C are exactly the primes.</p>
         <div class="proof-equation">C<sub>N</sub> = ⋃<sub>q prime, q² ≤ N</sub> {q² + kq : k ≥ 0, q² + kq ≤ N}<br>P<sub>N</sub> = {2, …, N} ∖ C<sub>N</sub></div>
         <p><strong>Composite direction.</strong> If n ≤ N is composite, it has a prime divisor q ≤ √n ≤ √N. Thus n = q·m with m ≥ q, so n = q² + kq for some integer k ≥ 0. The q note strikes n.</p>
         <p><strong>Prime direction.</strong> A strike q² + kq = q(q + k) has two integer factors greater than 1, so it cannot be prime. Therefore every unstruck number is prime.</p>
         <p><strong>Gap consequence.</strong> If p and r are consecutive unstruck numbers, every integer strictly between them is struck. Their prime gap is r − p = 1 + the number of struck positions between them. Collisions sound as chords but cover a position only once.</p>
-        <p>This proves the sieve identity. The horn displays the resulting gap word; finding an unknown next gap still requires following the pulses until the next opening.</p>
+        <p>This is the Sieve of Eratosthenes. The score makes its overlapping voices and the resulting prime gaps audible; finding an unknown next gap still requires following the pulses until the next opening.</p>
         <p>The browser score stops at 1,000,000,000. Far beyond this range, generating every source through √N is impractical. A small-hole filter can still discard many candidates, but a separate primality test and proof would be needed to identify the exact neighboring primes.</p>
         <p id="bigger-number"><strong>Want to test a bigger number?</strong><br><a class="needle-link" href="needle.html">Drop the Needle</a></p>
       </details>
     </main>
 
-    <footer><span>Buck’s Horn · Song of Primes · William Reed Buckley Mower</span><span>For more fun with primes, see <a href="https://the-boggler.github.io/prime-clock-walker-race/">Prime Clock</a>.</span></footer>
+    <footer><span>Song of Eratosthenes · William Reed Buckley Mower</span><span>For more fun with primes, see <a href="https://the-boggler.github.io/prime-clock-walker-race/">Prime Clock</a>.</span></footer>
   </div>
   <script src="song.js" defer></script>
 </body>
